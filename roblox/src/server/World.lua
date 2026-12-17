@@ -1,6 +1,7 @@
 local TweenService=game:GetService("TweenService")
 local Debris=game:GetService("Debris")
 local World={}
+local CollectionService=game:GetService("CollectionService")
 local SCALE=3
 local function color(hex) return Color3.fromRGB(bit32.extract(hex,16,8),bit32.extract(hex,8,8),bit32.extract(hex,0,8)) end
 local function part(parent,name,pos,size,c,shape,material,collide)
@@ -19,6 +20,7 @@ local plans={
  museum={{"exhibit",-7,-4},{"exhibit",7,-4},{"exhibit",-7,3},{"exhibit",7,3},{"rocket",0,-5},{"bench",0,5}}
 }
 local footprints={sofa={3.5,1.7},table={2.8,2.8},kitchen={6.8,1.4},bed={3.2,4},tv={2.2,1},counter={5,1.5},shelf={2.3,1},arcade={1.4,1.5},airhockey={3.2,1.8},desk={3,2.5},car={3.3,5.2},tires={1.5,1.5},planter={2.8,2.2},fountain={2.8,2.8},bench={2.8,1},treadmill={1.8,3.3},weights={2.2,1.5},lounge={1.6,3.2},umbrella={1.4,1.4},exhibit={2.2,2.2},rocket={2.3,2.3},plant={.8,.8}}
+World.part=part
 local function props(parent,origin,x,z,kind,c,flip)
  local function b(dx,y,dz,w,h,d,hex,solid,material) return part(parent,kind,origin+Vector3.new((x+dx)*SCALE,y*SCALE,(z+dz*flip)*SCALE),Vector3.new(w,h,d)*SCALE,hex or c,nil,material,solid) end
  local function ball(dx,y,dz,r,hex) return part(parent,kind,origin+Vector3.new((x+dx)*SCALE,y*SCALE,(z+dz*flip)*SCALE),Vector3.one*r*2*SCALE,hex or c,Enum.PartType.Ball,nil,false) end
@@ -52,8 +54,28 @@ function World.build(parent,origin,h,remaining)
  local floorColors={0xe4c79d,0xdde7eb,0xe6d7c5,0xd3d4e9};if h.kind=="arcade" then floorColors={0x66618b,0x77759a,0x575571,0x696b96} elseif h.kind=="garden" then floorColors={0xc9dec0,0xdce8c9,0xe3c59c,0xc5d5b8} end
  for ix=0,1 do for iz=0,1 do part(root,"Floor",origin+Vector3.new((ix-.5)*w*SCALE/2,-.5,(iz-.5)*d*SCALE/2),Vector3.new(w*SCALE/2,1,d*SCALE/2),floorColors[ix*2+iz+1],nil,ix==0 and Enum.Material.WoodPlanks or Enum.Material.SmoothPlastic) end end
  for _,a in ipairs({-1,1}) do part(root,"Rim",origin+Vector3.new(a*w*SCALE/2,.65,0),Vector3.new(.7,1.3,d*SCALE),h.color);part(root,"Rim",origin+Vector3.new(0,.65,a*d*SCALE/2),Vector3.new(w*SCALE,1.3,.7),h.color) end
+ -- Architectural details use lightweight anchored primitives.
+ local trim=0x344f67;local W,D=w*SCALE,d*SCALE
+ part(root,"Slab",origin+Vector3.new(0,-1.15,0),Vector3.new(W+2,.7,D+2),trim)
+ for _,a in ipairs({-1,1}) do
+  local rail=part(root,"GlassRail",origin+Vector3.new(a*(W/2-.18),2.15,0),Vector3.new(.24,3.1,D),0x91cfe1,nil,Enum.Material.Glass,false);rail.Transparency=.56
+  local rail2=part(root,"GlassRail",origin+Vector3.new(0,2.15,a*(D/2-.18)),Vector3.new(W,3.1,.24),0x91cfe1,nil,Enum.Material.Glass,false);rail2.Transparency=.56
+  part(root,"RailCap",origin+Vector3.new(a*W/2,3.65,0),Vector3.new(.5,.25,D),trim,nil,Enum.Material.Metal,false)
+  part(root,"RailCap",origin+Vector3.new(0,3.65,a*D/2),Vector3.new(W,.25,.5),trim,nil,Enum.Material.Metal,false)
+  for _,z in ipairs({-D/2,D/2}) do part(root,"CornerColumn",origin+Vector3.new(a*W/2,4,z),Vector3.new(1.1,8,1.1),trim,nil,Enum.Material.Metal,false) end
+ end
+ -- Patterned flooring and rugs. Thin strips avoid z-fighting.
+ for i=-2,2 do
+  part(root,"FloorInlay",origin+Vector3.new(i*W/6,.022,0),Vector3.new(.065,.035,D-2),0xc0b8a5,nil,nil,false)
+ end
+ for _,z in ipairs({-D/4,D/4}) do part(root,"AccentRug",origin+Vector3.new(0,.035,z),Vector3.new(11,.05,7),h.accent,nil,Enum.Material.Fabric,false) end
  -- Short open walls preserve the overhead camera and native avatar movement.
  for i=-1,1 do local x=i*w*SCALE/3;part(root,"Wall",origin+Vector3.new(x,3.25,-d*SCALE/2),Vector3.new(w*SCALE/3-.12,6.5,.5),h.color);part(root,"Window",origin+Vector3.new(x,4,-d*SCALE/2+.3),Vector3.new(7,3,.2),0x98d9ef,nil,Enum.Material.Glass,false) end
+ for _,x in ipairs({-W/3,0,W/3}) do
+  part(root,"WindowFrame",origin+Vector3.new(x,5.7,-D/2+.45),Vector3.new(8,.24,.45),trim,nil,nil,false)
+  part(root,"WindowFrame",origin+Vector3.new(x,2.3,-D/2+.45),Vector3.new(8,.24,.45),trim,nil,nil,false)
+  part(root,"WindowMullion",origin+Vector3.new(x,4,-D/2+.55),Vector3.new(.2,3.4,.35),0xf0f6f9,nil,nil,false)
+ end
  local mx=h.tier%2==1 and -1 or 1;local mz=math.floor(h.tier/2)%2==1 and -1 or 1
  local function add(kind,x,z)
   local f=footprints[kind];table.insert(obs,{x=x,z=z,w=f[1],d=f[2]});props(root,origin,x,z,kind,h.accent,mz)
@@ -67,23 +89,50 @@ function World.build(parent,origin,h,remaining)
  local points={};for i=1,h.count do
   local x,z,found;for _=1,1000 do x=rng:NextNumber(-w/2+1,w/2-1);z=rng:NextNumber(-d/2+1,d/2-1);found=not blocked(x,z,.65);if found then for _,p in ipairs(points) do if (x-p[1])^2+(z-p[2])^2<.72^2 then found=false;break end end end;if found then break end end
   local hp=h.hp*rng:NextNumber(.75,1.25);local kind=rng:NextInteger(1,4)
+  local rare=(i%13==0);local stubborn=(i%7==0 and not rare)
   if found then
    table.insert(points,{x,z});local left=remaining and remaining[i];if type(left)~="number" or left<0 then left=hp end;left=math.clamp(left,0,hp)
    local position=origin+Vector3.new(x*SCALE,.15,z*SCALE);local model=Instance.new("Model");model.Name="Mess_"..i;model.Parent=root
    local stain=part(model,"Stain",position,Vector3.new(.10,2.6,2.6),0xa67a53,Enum.PartType.Cylinder,nil,false);stain.CFrame*=CFrame.Angles(0,0,math.pi/2)
    local mesh=part(model,"Trash",position+Vector3.new(0,.55,0),kind==2 and Vector3.new(.8,1.2,.8) or Vector3.new(1.25,.85,1.1),({0x947657,0x75abe8,0xffe6ba,0x48596a})[kind],(kind==1 or kind==4) and Enum.PartType.Ball or nil,nil,false)
+   if rare then
+    mesh.Color=Color3.fromRGB(255,200,60);mesh.Material=Enum.Material.Neon
+    local gl=Instance.new("PointLight");gl.Color=mesh.Color;gl.Range=6;gl.Brightness=.65;gl.Parent=mesh
+   elseif stubborn then mesh.Color=Color3.fromRGB(115,82,150);mesh.Material=Enum.Material.Slate end
+   if kind==2 then
+    local cap=part(model,"BottleCap",mesh.Position+Vector3.new(0,.69,0),Vector3.new(.48,.25,.48),0xf4f5fa,nil,nil,false)
+   elseif kind==3 then
+    mesh.CFrame*=CFrame.Angles(0,i*.71,.2);part(model,"Paper",mesh.Position+Vector3.new(.45,-.15,.1),Vector3.new(.9,.14,.8),0xfff4d6,nil,nil,false)
+   elseif kind==4 then
+    part(model,"BagTie",mesh.Position+Vector3.new(0,.58,0),Vector3.new(.3,.3,.3),0x344356,nil,nil,false)
+   end
+   local hi=Instance.new("Highlight");hi.Name="DirtOutline";hi.Adornee=model;hi.FillTransparency=1;hi.OutlineColor=rare and Color3.fromRGB(255,213,75) or Color3.fromRGB(255,244,215);hi.OutlineTransparency=.35;hi.DepthMode=Enum.HighlightDepthMode.Occluded;hi.Enabled=false;hi.Parent=model
    if left<=0 then model:Destroy() end
-   dirt[i]={hp=left,max=hp,position=position,model=left>0 and model or nil,mesh=mesh}
+   dirt[i]={hp=left,max=hp,position=position,model=left>0 and model or nil,mesh=mesh,rare=rare,stubborn=stubborn,highlight=hi,baseSize=mesh.Size}
   else dirt[i]={hp=0,max=hp,position=origin} end
  end
  local sx,sz=0,d/2-1.7;for _=1,150 do if not blocked(sx,sz,.75) then break end;sx=rng:NextNumber(-w/2+1,w/2-1);sz=rng:NextNumber(-d/2+1,d/2-1) end
- return {root=root,dirt=dirt,spawn=origin+Vector3.new(sx*SCALE,5,sz*SCALE),origin=origin,width=w*SCALE,depth=d*SCALE}
+ -- Lift access and a physical floor-number sign.
+ local liftPos=origin+Vector3.new(0,.25,D/2-2.4)
+ local lift=part(root,"LiftPad",liftPos,Vector3.new(8,.5,4),0x51c5a2,nil,Enum.Material.Neon,false)
+ local sign=part(root,"LiftSign",liftPos+Vector3.new(0,3,1.8),Vector3.new(7,2,.3),0x243b55,nil,nil,false)
+ local board=Instance.new("SurfaceGui");board.Face=Enum.NormalId.Front;board.CanvasSize=Vector2.new(420,120);board.Parent=sign
+ local text=Instance.new("TextLabel");text.Size=UDim2.fromScale(1,1);text.BackgroundTransparency=1;text.Font=Enum.Font.GothamBold;text.TextScaled=true;text.TextColor3=Color3.new(1,1,1);text.Text="FLOOR "..h.level; text.Parent=board
+ local prompt=Instance.new("ProximityPrompt");prompt.ActionText="Ascend";prompt.ObjectText="Elevator";prompt.KeyboardKeyCode=Enum.KeyCode.F;prompt.HoldDuration=0;prompt.MaxActivationDistance=12;prompt.RequiresLineOfSight=false;prompt.Enabled=false;prompt.Parent=lift
+ return {root=root,dirt=dirt,spawn=origin+Vector3.new(sx*SCALE,5,sz*SCALE),origin=origin,width=w*SCALE,depth=d*SCALE,lift=lift,prompt=prompt}
+end
+function World.progress(d)
+ if d.model and d.mesh then local ratio=math.clamp(d.hp/d.max,0,1);d.mesh.Size=d.baseSize*(.35+.65*ratio) end
 end
 function World.clean(d)
  if not d.model then return end
  local p=part(d.model.Parent,"Sparkles",d.position+Vector3.new(0,.4,0),Vector3.one*.1,0xffffff,nil,nil,false);p.Transparency=1
  local emitter=Instance.new("ParticleEmitter");emitter.Texture="rbxasset://textures/particles/sparkles_main.dds";emitter.Rate=0;emitter.Lifetime=NumberRange.new(.3,.6);emitter.Speed=NumberRange.new(3,7);emitter.SpreadAngle=Vector2.new(180,180);emitter.Color=ColorSequence.new(Color3.fromRGB(255,224,91),Color3.fromRGB(98,242,220));emitter.Parent=p;emitter:Emit(14);Debris:AddItem(p,1)
  d.model:Destroy();d.model=nil
+end
+function World.sweep(parent,position,radius)
+ local p=part(parent,"SweepWave",position+Vector3.new(0,.3,0),Vector3.new(.1,1,1),0x73f2dd,Enum.PartType.Cylinder,Enum.Material.Neon,false);p.CFrame*=CFrame.Angles(0,0,math.pi/2);p.Transparency=.6
+ TweenService:Create(p,TweenInfo.new(.35,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Size=Vector3.new(.1,radius*2,radius*2),Transparency=1}):Play();Debris:AddItem(p,.5)
 end
 function World.robot(parent,position)
  local p=part(parent,"RobotVacuum",position,Vector3.new(.7,2.5,2.5),0x6576ed,Enum.PartType.Cylinder,nil,false);p.CFrame*=CFrame.Angles(0,0,math.pi/2);return p
