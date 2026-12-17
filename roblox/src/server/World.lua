@@ -37,7 +37,7 @@ local function props(parent,origin,x,z,kind,c,flip,detail)
   if solid==false and h<.12 then p.CastShadow=false end
   local minDim=math.min(w,h,d);local maxDim=math.max(w,h,d)
   if detail~=false and minDim>=.18 and maxDim/minDim<=8 and (mat==Enum.Material.Fabric or kind=="arcade" or kind=="car") then p:SetAttribute("ArtBevel",true) end
-  if detail==false and solid==false and (minDim<.14 or maxDim<.38) then p:SetAttribute("ArchiveDetail",true) end
+  if solid==false and (minDim<.14 or maxDim<.38) then if detail==false then p:SetAttribute("ArchiveDetail",true) else p:SetAttribute("OptionalArt",true) end end
   return p
  end
  local function ball(dx,y,dz,r,hex) return part(parent,kind,origin+Vector3.new((x+dx)*SCALE,y*SCALE,(z+dz*flip)*SCALE),Vector3.one*r*2*SCALE,hex or c,Enum.PartType.Ball,nil,false) end
@@ -139,7 +139,7 @@ function World.build(parent,origin,h,remaining,archive)
  for _,x in ipairs({-w/2+1.5,w/2-1.5}) do for _,z in ipairs({-d/2+1.7,d/2-1.7}) do if not blocked(x,z,.6) then add("plant",x,z) end end end
  -- A restrained finish pass. Decorations are visual only and never consume the gameplay RNG.
  local function decor(name,x,y,z,ww,hh,dd,col,mat)
-  return part(root,name,origin+Vector3.new(x,y,z),Vector3.new(ww,hh,dd),col,nil,mat,false)
+  local p=part(root,name,origin+Vector3.new(x,y,z),Vector3.new(ww,hh,dd),col,nil,mat,false);if name=="SideBaseboard" or name=="SideCap" then p:SetAttribute("OptionalArt",true) end;return p
  end
  for _,a in ipairs({-1,1}) do
   decor("BrassBelt",a*(W/2+.3),-.85,0,.26,.23,D+1.5,0xc8a46c,Enum.Material.Metal)

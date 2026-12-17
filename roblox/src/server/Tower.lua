@@ -65,7 +65,7 @@ function Tower.skyline(parent)
  local model=Instance.new("Folder");model.Name="Skyline";model.Parent=parent
  local rng=Random.new(883)
  local function box(name,pos,size,hex,mat,shape)
-  local o=p(model,name,pos,size,hex,shape,mat,false);o.CastShadow=false;return o
+  local o=p(model,name,pos,size,hex,shape,mat,false);o.CastShadow=false;if name=="FacadePier" or name=="Penthouse" or name=="RoofCornice" then o:SetAttribute("OptionalArt",true) end;return o
  end
  box("CityGround",Vector3.new(0,-10,0),Vector3.new(1800,1,1800),0xb3c6a9,Enum.Material.Grass)
  for i=-4,4 do

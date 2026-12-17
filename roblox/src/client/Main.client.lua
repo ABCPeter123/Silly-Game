@@ -60,11 +60,23 @@ local function setOverview(value)
 end
 towerBtn.Activated:Connect(function() setOverview(not overview) end)
 local refreshArt
+local optionalArt={}
+local function trackOptional(obj)
+ if obj:IsA("BasePart") and obj:GetAttribute("OptionalArt")==true then optionalArt[obj]=true;obj.LocalTransparencyModifier=lowGraphics and 1 or 0 end
+end
+local function refreshOptional()
+ for obj in pairs(optionalArt) do if obj.Parent then obj.LocalTransparencyModifier=lowGraphics and 1 or 0 else optionalArt[obj]=nil end end
+end
+task.defer(function()
+ for _,obj in ipairs(workspace:GetDescendants()) do trackOptional(obj) end
+ workspace.DescendantAdded:Connect(function(obj) task.defer(function() if obj.Parent then trackOptional(obj) end end) end)
+ workspace.DescendantRemoving:Connect(function(obj) optionalArt[obj]=nil end)
+end)
 local function applyGraphics(low)
  if lowGraphics==low then return end
  lowGraphics=low;Lighting.GlobalShadows=not low
  for _,fx in ipairs(Lighting:GetChildren()) do if fx:IsA("BloomEffect") then fx.Enabled=not low end end
- if refreshArt then task.defer(refreshArt) end
+ refreshOptional();if refreshArt then task.defer(refreshArt) end
 end
 qualityBtn.Activated:Connect(function()
  graphicsMode=graphicsMode=="AUTO" and "HIGH" or graphicsMode=="HIGH" and "FAST" or "AUTO"
