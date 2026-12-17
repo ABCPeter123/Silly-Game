@@ -8,7 +8,7 @@ local Lighting=game:GetService("Lighting")
 local Debris=game:GetService("Debris")
 local StarterGui=game:GetService("StarterGui")
 local Economy=require(ReplicatedStorage:WaitForChild("CleanShared"):WaitForChild("Economy"))
-pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList,false) end)
+task.spawn(function() for _=1,5 do local ok=pcall(function() StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList,false) end);if ok then break end;task.wait(.5) end end)
 local player=Players.LocalPlayer
 local remotes=ReplicatedStorage:WaitForChild("CleanRemotes",10)
 if not remotes then
@@ -17,7 +17,7 @@ end
 local action=remotes:WaitForChild("Action");local update=remotes:WaitForChild("Update")
 local gui=Instance.new("ScreenGui");gui.Name="CleanHUD";gui.ResetOnSpawn=false;gui.IgnoreGuiInset=false;gui.Parent=player:WaitForChild("PlayerGui")
 player.CameraMaxZoomDistance=130
-local overview=false;local currentView;local controls;task.spawn(function() local ok,result=pcall(function() return require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls() end);if ok then controls=result;if overview then controls:Disable() end end end);local lowGraphics=false;local viewAngle=.85;local lastFrame=0;local frames=0;local lastFps=os.clock()
+local overview=false;local currentView;local controls;task.spawn(function() local ok,result=pcall(function() return require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls() end);if ok then controls=result;if overview then controls:Disable() end end end);local lowGraphics=false;local graphicsMode="AUTO";local slowFrames=0;local fastFrames=0;local viewAngle=.85;local lastFrame=0;local frames=0;local lastFps=os.clock()
 gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
 local ink=Color3.fromRGB(32,47,64);local paper=Color3.fromRGB(250,252,255);local green=Color3.fromRGB(111,230,171);local gold=Color3.fromRGB(255,215,109);local blue=Color3.fromRGB(164,209,250);local mutedText=Color3.fromRGB(94,114,133)
 local function round(o,r) local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,r or 12);c.Parent=o end
@@ -50,7 +50,7 @@ local bonus=label(job,"",UDim2.fromOffset(10,89),UDim2.new(1,-20,0,18),12,mutedT
 local contract=label(job,"",UDim2.fromOffset(10,110),UDim2.new(1,-20,0,18),11,mutedText)
 local altitude=label(job,"",UDim2.fromOffset(10,130),UDim2.new(1,-20,0,15),10,mutedText)
 local towerBtn=button(gui,"TOWER VIEW [V]",UDim2.new(1,-12,0,174),UDim2.fromOffset(154,35),blue);towerBtn.AnchorPoint=Vector2.new(1,0)
-local qualityBtn=button(gui,"GRAPHICS: HIGH",UDim2.new(1,-12,0,216),UDim2.fromOffset(154,31),paper);qualityBtn.AnchorPoint=Vector2.new(1,0)
+local qualityBtn=button(gui,"GRAPHICS: AUTO",UDim2.new(1,-12,0,216),UDim2.fromOffset(154,31),paper);qualityBtn.AnchorPoint=Vector2.new(1,0)
 local perfLabel=label(gui,"",UDim2.new(1,-166,0,251),UDim2.fromOffset(154,20),11,ink);perfLabel.TextXAlignment=Enum.TextXAlignment.Right;perfLabel.TextStrokeColor3=paper;perfLabel.TextStrokeTransparency=.2
 local function setOverview(value)
  overview=value;local cam=workspace.CurrentCamera;if not cam then return end
@@ -59,10 +59,15 @@ local function setOverview(value)
  else if controls then controls:Enable() end;cam.CameraType=Enum.CameraType.Custom;local hum=player.Character and player.Character:FindFirstChildOfClass("Humanoid");if hum then cam.CameraSubject=hum end end
 end
 towerBtn.Activated:Connect(function() setOverview(not overview) end)
+local function applyGraphics(low)
+ if lowGraphics==low then return end
+ lowGraphics=low;Lighting.GlobalShadows=not low
+ for _,fx in ipairs(Lighting:GetChildren()) do if fx:IsA("BloomEffect") then fx.Enabled=not low end end
+end
 qualityBtn.Activated:Connect(function()
- lowGraphics=not lowGraphics;qualityBtn.Text=lowGraphics and "GRAPHICS: FAST" or "GRAPHICS: HIGH"
- Lighting.GlobalShadows=not lowGraphics
- for _,fx in ipairs(Lighting:GetChildren()) do if fx:IsA("BloomEffect") then fx.Enabled=not lowGraphics end end
+ graphicsMode=graphicsMode=="AUTO" and "HIGH" or graphicsMode=="HIGH" and "FAST" or "AUTO"
+ qualityBtn.Text="GRAPHICS: "..graphicsMode;slowFrames=0;fastFrames=0
+ if graphicsMode~="AUTO" then applyGraphics(graphicsMode=="FAST") end
 end)
 local localFX=Instance.new("Folder");localFX.Name="LocalCleaningEffects";localFX.Parent=workspace
 local marker=Instance.new("Part");marker.Name="CleaningTarget";marker.Shape=Enum.PartType.Cylinder;marker.Size=Vector3.new(.08,3.3,3.3);marker.Anchored=true;marker.CanCollide=false;marker.CanQuery=false;marker.CanTouch=false;marker.CastShadow=false;marker.Material=Enum.Material.Neon;marker.Color=Color3.fromRGB(107,236,187);marker.Transparency=1;marker.Parent=localFX
@@ -78,7 +83,7 @@ local function cleaningFX(position,goldMess,amount)
  Debris:AddItem(p,.8);task.delay(.8,function() fxCount=math.max(0,fxCount-1) end)
 end
 RunService.RenderStepped:Connect(function(dt)
- frames+=1;local now=os.clock();if now-lastFps>=1 then perfLabel.Text=math.floor(frames/(now-lastFps)+.5).." FPS";frames=0;lastFps=now end
+ frames+=1;local now=os.clock();if now-lastFps>=1 then local fps=math.floor(frames/(now-lastFps)+.5);perfLabel.Text=fps.." FPS";frames=0;lastFps=now;if graphicsMode=="AUTO" then if fps<43 then slowFrames+=1;fastFrames=0 elseif fps>57 then fastFrames+=1;slowFrames=0 else slowFrames=0;fastFrames=0 end;if slowFrames>=2 then applyGraphics(true);slowFrames=0 elseif fastFrames>=10 and not lowGraphics then applyGraphics(false);fastFrames=0 end;qualityBtn.Text=lowGraphics and "AUTO: FAST" or "AUTO: HIGH" end end
  local v=currentView;local cam=workspace.CurrentCamera
  if v and v.targetPosition and not overview then marker.CFrame=CFrame.new(v.targetPosition+Vector3.new(0,.06,0))*CFrame.Angles(0,0,math.pi/2);marker.Transparency=.78+.08*math.sin(now*6) else marker.Transparency=1 end
  if overview and cam and v and v.origin then
@@ -191,8 +196,8 @@ update.OnClientEvent:Connect(function(v)
  tokenText.Text=tostring(v.tokens or 0).." salvage | "..tostring(v.bossWins or 0).." bosses defeated";rollBtn.Active=(v.tokens or 0)>=3;rollBtn.BackgroundColor3=rollBtn.Active and green or paper
  for _,weapon in ipairs(Economy.Weapons) do local row=weaponRows[weapon.id];local n=(v.inventory or {})[weapon.id] or 0;row.details.Text=weapon.rarity.." | x"..string.format("%.2f",weapon.power*(1+.12*math.max(0,n-1))).." | Owned: "..n;row.equip.Text=v.equipped==weapon.id and "EQUIPPED" or n>0 and "EQUIP" or "LOCKED";row.equip.Active=n>0 and v.equipped~=weapon.id;row.equip.BackgroundColor3=row.equip.Active and green or paper;if row.craft then row.craft.Active=(v.tokens or 0)>=craftCosts[weapon.id];row.craft.BackgroundColor3=row.craft.Active and blue or paper end end
  for _,pass in ipairs(v.passes or {}) do local b=passRows[pass.key];if b then b.Text=pass.owned and "OWNED" or pass.available and ("R$ "..tostring(pass.price)) or "UNAVAILABLE";b.Active=pass.available and not pass.owned;b.BackgroundColor3=b.Active and gold or paper end end
- tip.Visible=v.level==1 and v.cleaned<6 and not v.done;cash.Text="$"..money(v.cash);income.Text=string.format("+$%.2f/sec passive",v.rate);count.Text=money(v.cleaned).." messes | Best x"..tostring(v.bestCombo or 0);level.Text="FLOOR "..v.level..(v.milestone and " / MILESTONE" or "");title.Text=v.house;altitude.Text="Altitude: "..money(v.altitude or 0).." studs"
- local pct=v.total>0 and (v.total-v.left)/v.total or 1;if pct~=lastPct or lastFloor~=v.level then lastPct=pct;lastFloor=v.level;TweenService:Create(fill,TweenInfo.new(.16),{Size=UDim2.fromScale(pct,1)}):Play() end;progress.Text=string.format("%d%% clean • %d/%d",math.floor(pct*100+.5),v.total-v.left,v.total);bonus.Text="Completion: $"..money(v.bonus);local ct=v.contract;contract.Text=ct and (v.contractPaid and "Contract completed" or ("Contract: "..math.min(v.total-v.left,ct.target).."/"..ct.target.."  +$"..money(ct.reward))) or "";sweepBtn.Text=(v.charge or 0)>=100 and "POWER SWEEP [Q]" or ("POWER SWEEP "..math.floor(v.charge or 0).."%");sweepBtn.BackgroundColor3=(v.charge or 0)>=100 and gold or blue;auto.Text=v.auto and "AUTO CLEAN: ON" or "AUTO CLEAN: OFF";auto.BackgroundColor3=v.auto and green or paper
+ tip.Visible=v.level==1 and v.cleaned<6 and not v.done;cash.Text="$"..money(v.cash);income.Text=string.format("+$%.2f/sec passive",v.rate);count.Text=money(v.cleaned).." messes | Best x"..tostring(v.bestCombo or 0);level.Text="FLOOR "..v.level..(v.milestone and " / MILESTONE" or "");title.Text=v.house;altitude.Text=v.modifier or ("Altitude: "..money(v.altitude or 0).." studs")
+ local pct=v.total>0 and (v.total-v.left)/v.total or 1;if pct~=lastPct or lastFloor~=v.level then lastPct=pct;lastFloor=v.level;TweenService:Create(fill,TweenInfo.new(.16),{Size=UDim2.fromScale(pct,1)}):Play() end;progress.Text=string.format("%d%% clean • %d/%d",math.floor(pct*100+.5),v.total-v.left,v.total);bonus.Text=v.bossHp and "Defeat the boss to ascend" or ("Completion: $"..money(v.bonus));local ct=v.contract;contract.Text=ct and (v.contractPaid and "Contract completed" or ("Contract: "..math.min(v.total-v.left,ct.target).."/"..ct.target.."  +$"..money(ct.reward))) or "";sweepBtn.Text=(v.charge or 0)>=100 and "POWER SWEEP [Q]" or ("POWER SWEEP "..math.floor(v.charge or 0).."%");sweepBtn.BackgroundColor3=(v.charge or 0)>=100 and gold or blue;auto.Text=v.auto and "AUTO CLEAN: ON" or "AUTO CLEAN: OFF";auto.BackgroundColor3=v.auto and green or paper
  target.Text=v.target and ('CLEANING '..math.floor((1-v.target)*100)..'%') or '';combo.Text=v.combo>=2 and tostring(v.combo).." CLEAN STREAK!" or "";complete.Visible=v.done and not v.ascending;heading.Text="FLOOR "..v.level.." COMPLETE!";nextText.Text="Next: "..v.nextHouse;rewardText.Text=v.milestone and "Milestone bonus: 2x reward!" or "Your company keeps earning offline."
  for _,u in ipairs(v.upgrades) do local r=rows[u.key] or rowFor(u);r.level.Text="LEVEL "..u.level;r.buy.Text="$"..money(u.price);r.buy.BackgroundColor3=v.cash>=u.price and green or Color3.fromRGB(200,209,218);r.buy.Active=v.cash>=u.price end
  if not offlineShown and v.offline>=1 then offlineShown=true;earned.Text="+$"..money(v.offline);welcome.Visible=true end

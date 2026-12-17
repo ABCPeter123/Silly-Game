@@ -50,7 +50,7 @@ local function send(p,v)
   v.upgrades=upgrades;v.upgradeDirty=false
  end
  if v.floorStat then v.floorStat.Value=s.level;v.cashStat.Value=math.floor(s.cash) end
- update:FireClient(p,{cash=s.cash,level=s.level,house=h.name,jobs=s.jobs,cleaned=s.cleaned,left=v.left,total=v.total,done=s.completed==true,rate=Economy.rate(s),auto=v.auto,combo=v.combo,upgrades=v.upgrades,tokens=s.tokens,inventory=s.inventory,equipped=s.equipped,bossHp=v.boss and s.bossHp or nil,bossMax=v.boss and v.bossInfo.hp or nil,bossName=v.boss and v.bossInfo.name or nil,bossWins=s.bossWins,passes=v.passView,origin=v.world.origin,width=v.world.width,depth=v.world.depth,targetPosition=v.targetPosition,nextHouse=Economy.house(s.level+1).name,bonus=math.ceil(h.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1)),target=v.target,studio=v.studio,offline=v.offline,charge=s.charge,bestCombo=s.bestCombo,contract=v.contract,contractPaid=s.contractPaid, milestone=Economy.milestone(s.level),ascending=v.ascending==true,altitude=(s.level-1)*Economy.FloorHeight})
+ update:FireClient(p,{cash=s.cash,level=s.level,house=h.name,jobs=s.jobs,cleaned=s.cleaned,left=v.left,total=v.total,done=s.completed==true,rate=Economy.rate(s),auto=v.auto,combo=v.combo,upgrades=v.upgrades,tokens=s.tokens,inventory=s.inventory,equipped=s.equipped,bossHp=v.boss and s.bossHp or nil,bossMax=v.boss and v.bossInfo.hp or nil,bossName=v.boss and v.bossInfo.name or nil,bossWins=s.bossWins,modifier=v.modifier.name,passes=v.passView,origin=v.world.origin,width=v.world.width,depth=v.world.depth,targetPosition=v.targetPosition,nextHouse=Economy.house(s.level+1).name,bonus=math.ceil(h.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1)),target=v.target,studio=v.studio,offline=v.offline,charge=s.charge,bestCombo=s.bestCombo,contract=v.contract,contractPaid=s.contractPaid, milestone=Economy.milestone(s.level),ascending=v.ascending==true,altitude=(s.level-1)*Economy.FloorHeight})
 end
 local function equipMop(character)
  if character:FindFirstChild('CleaningMop') then return end
@@ -114,7 +114,7 @@ local function teleport(p,v)
 end
 local function build(p,v,ride)
  local previous=v.world
- local s=v.state;v.house=Economy.house(s.level);v.stats=Economy.stats(s.levels)
+ local s=v.state;v.house=Economy.house(s.level);v.stats=Economy.stats(s.levels);v.modifier=Economy.modifier(s.level)
  local base=Vector3.new(((v.slot-1)%8)*170,0,math.floor((v.slot-1)/8)*170)
  if not v.tower then v.tower=Instance.new("Folder");v.tower.Name="Tower_"..p.UserId;v.tower.Parent=plots end
  local origin=base+Vector3.new(0,Economy.floorY(s.level),0)
@@ -161,10 +161,10 @@ local function hitBoss(p,v,amount)
 end
 local function clean(p,v,d,index,amount,t)
  if not d or d.hp<=0 or v.state.completed then return end
- d.hp=math.max(0,d.hp-amount*(d.stubborn and .65 or 1));v.state.remaining[index]=d.hp
+ d.hp=math.max(0,d.hp-amount*(d.stubborn and .65 or 1)*v.modifier.power);v.state.remaining[index]=d.hp
  if d.hp>0 then World.progress(d);return end
  World.clean(d);v.left-=1;v.combo=t-v.lastClean<3.2 and v.combo+1 or 1;v.lastClean=t
- local s=v.state;local gain=math.ceil(v.house.pay*v.stats.pay*(1+math.min(1,(v.combo-1)*.04))*(d.rare and 4 or d.stubborn and 1.5 or 1));s.cash+=gain;s.cleaned+=1;s.charge=math.min(100,s.charge+(d.rare and 25 or 14));s.bestCombo=math.max(s.bestCombo,v.combo);notify(p,d.rare and "gold" or "coin",gain,d.position)
+ local s=v.state;local gain=math.ceil(v.house.pay*v.stats.pay*v.modifier.pay*(1+math.min(1,(v.combo-1)*.04))*(d.rare and 4 or d.stubborn and 1.5 or 1));s.cash+=gain;s.cleaned+=1;s.charge=math.min(100,s.charge+(d.rare and 25 or 14));s.bestCombo=math.max(s.bestCombo,v.combo);notify(p,d.rare and "gold" or "coin",gain,d.position)
  if not s.contractPaid and v.total-v.left>=v.contract.target then s.contractPaid=true;s.cash+=v.contract.reward;notify(p,"contract",v.contract.reward) end
  if v.left==0 then if Economy.milestone(s.level) then startBoss(p,v) else finish(p,v) end end
 end
@@ -182,8 +182,8 @@ local function step(p,v,dt,t)
    local boss=v.boss;local dist=(Vector3.new(root.Position.X,0,root.Position.Z)-Vector3.new(boss.position.X,0,boss.position.Z)).Magnitude
    if dist<=math.max(9,v.stats.range) and (v.auto or t<v.manualUntil) then hitBoss(p,v,v.stats.power*Economy.weaponPower(s)*dt) end
    if v.boss then
-    if not v.bossAttack and t>=v.bossNext then v.bossAttack=t+1.1;boss.ring.Transparency=.48;notify(p,"bossWarn",0)
-    elseif v.bossAttack and t>=v.bossAttack then boss.ring.Transparency=1;v.bossAttack=nil;v.bossNext=t+3.4;if dist<9 then local push=Vector3.new(root.Position.X-boss.position.X,0,root.Position.Z-boss.position.Z);if push.Magnitude<.1 then push=Vector3.new(1,0,0) end;root.AssemblyLinearVelocity=push.Unit*38+Vector3.new(0,12,0);notify(p,"bossHit",0) end end
+    if not v.bossAttack and t>=v.bossNext then v.bossAttack=t+1.1;boss.ring.Transparency=.48;boss.body.Material=Enum.Material.Neon;notify(p,"bossWarn",0)
+    elseif v.bossAttack and t>=v.bossAttack then boss.ring.Transparency=1;boss.body.Material=Enum.Material.SmoothPlastic;v.bossAttack=nil;v.bossNext=t+3.4;if dist<9 then local push=Vector3.new(root.Position.X-boss.position.X,0,root.Position.Z-boss.position.Z);if push.Magnitude<.1 then push=Vector3.new(1,0,0) end;root.AssemblyLinearVelocity=push.Unit*38+Vector3.new(0,12,0);notify(p,"bossHit",0) end end
    end
   elseif not s.completed then
    local d,i=nearest(v,root.Position,v.stats.range);if d then v.target=d.hp/d.max;v.targetPosition=d.position;if v.auto or t<v.manualUntil then clean(p,v,d,i,v.stats.power*Economy.weaponPower(s)*dt,t) end end
@@ -254,6 +254,7 @@ action.OnServerEvent:Connect(function(p,kind,key)
  elseif kind=="craft" and type(key)=="string" then
   local weapon=Economy.weapon(key);local price=({foam=5,vortex=8,plasma=14,solar=22,nova=35})[key];if price and v.state.tokens>=price then v.state.tokens-=price;v.state.inventory[key]=(v.state.inventory[key] or 0)+1;v.state.equipped=key;styleEquipment(p,v) end
  elseif kind=="pass" and type(key)=="string" then
+  if t-(v.lastPass or -10)<3 then return end;v.lastPass=t
   for _,pass in ipairs(passes) do if pass.key==key and not v.owned[pass.key] then local id=passId(pass);if id>0 then for _,offer in ipairs(v.passView or {}) do if offer.key==key and offer.available then pcall(MarketplaceService.PromptGamePassPurchase,MarketplaceService,p,id);break end end end;break end end
  elseif kind=="next" and v.state.completed then ascend(p,v);return
  elseif kind=="sweep" and v.state.charge>=100 and not v.state.completed then

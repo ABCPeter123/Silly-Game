@@ -22,10 +22,12 @@ jobs:
       - run: |
           git clone --depth 1 https://github.com/luau-lang/luau.git /tmp/luau
           cmake -S /tmp/luau -B /tmp/luau-build -DCMAKE_BUILD_TYPE=Release -DLUAU_BUILD_TESTS=OFF
-          cmake --build /tmp/luau-build --target Luau.Compile.CLI --parallel 2
+          cmake --build /tmp/luau-build --target Luau.Compile.CLI Luau.Repl.CLI --parallel 2
       - run: |
           find roblox/src -name '*.lua' -print0 | while IFS= read -r -d '' f; do
             echo "Compiling $f"
             /tmp/luau-build/luau-compile "$f" >/dev/null || exit 1
           done
           /tmp/luau-build/luau-compile roblox/Install.lua >/dev/null
+
+      - run: /tmp/luau-build/luau roblox/scripts/economy-test.luau

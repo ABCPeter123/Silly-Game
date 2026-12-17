@@ -35,10 +35,16 @@ Economy.Weapons={
  {id="solar",name="Solar Hammer",rarity="Epic",power=3.5,color=0xffae55,weight=4},
  {id="nova",name="Nova Cannon",rarity="Legendary",power=5,color=0xffdf72,weight=1}
 }
+function Economy.modifier(level)
+ if level==1 then return {name="Training floor",power=1.2,pay=1} end
+ if level%5==0 then return {name="Boss floor",power=1,pay=1.2} end
+ local modes={{name="Deep clean",power=.75,pay=1.5},{name="Quick clean",power=1.45,pay=1},{name="Premium contract",power=1,pay=1.35},{name="Precision work",power=.9,pay=1.25}}
+ return modes[(level-2)%#modes+1]
+end
 function Economy.weapon(id) for _,w in ipairs(Economy.Weapons) do if w.id==id then return w end end;return Economy.Weapons[1] end
 function Economy.weaponPower(s) return Economy.weapon(s.equipped).power*(1+.12*math.max(0,(s.inventory[s.equipped] or 1)-1)) end
 function Economy.roll(s,value)
- if s.tokens<3 then return nil end
+ if s.tokens<3 or type(value)~="number" or value<1 or value>100 then return nil end
  s.tokens-=3;local total=0
  for _,w in ipairs(Economy.Weapons) do total+=w.weight;if w.weight>0 and value<=total then s.inventory[w.id]=(s.inventory[w.id] or 0)+1;return w end end
  return nil
