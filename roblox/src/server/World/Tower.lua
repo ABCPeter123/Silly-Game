@@ -13,14 +13,18 @@ local function shell(parent,origin,level)
   box("Rail",a*w/2,2,0,.45,.4,d,0x8ba5b9,Enum.Material.Metal)
   box("Rail",0,2,a*d/2,w,.4,.45,0x8ba5b9,Enum.Material.Metal)
  end
- -- Open cutaway: large recognizable furniture silhouettes rather than opaque glass.
+ -- Low-detail archive furnishings retain the room palette and open sightlines.
  for _,a in ipairs({-1,1}) do
-  box("Furnishing",a*w*.23,1.15,-d*.19,w*.22,2.3,d*.15,h.accent)
-  box("Furnishing",a*w*.23,1.1,d*.18,w*.16,2.2,d*.18,h.color)
+  box("SeatBase",a*w*.23,.55,-d*.19,w*.22,1.1,d*.15,h.accent)
+  box("SeatBack",a*w*.23,1.55,-d*.24,w*.22,1.5,d*.055,h.accent)
+  box("Table",a*w*.23,1.6,d*.18,w*.15,.26,d*.16,0xd0b590)
+  box("TableBase",a*w*.23,.8,d*.18,w*.035,1.6,d*.045,0x6b6259)
  end
  box("Rug",0,.02,0,w*.23,.04,d*.28,h.accent)
 end
+local cityBlock
 function Tower.build(parent,base,level)
+ cityBlock(parent,base)
  local root=parent:FindFirstChild("TowerShell")
  if not root then root=Instance.new("Folder");root.Name="TowerShell";root.Parent=parent end
  local sectorStart=level-(level-1)%Economy.SectorFloors;local y=Economy.floorY(level)
@@ -60,44 +64,58 @@ function Tower.build(parent,base,level)
  structural("LiftBeacon",Vector3.new(base.X,y+7,base.Z+dz),Vector3.new(7,.4,5),0x7bd8bf)
 end
 function Tower.skyline(parent)
- if parent:FindFirstChild("Skyline") then return end
- local model=Instance.new("Folder");model.Name="Skyline";model.Parent=parent
- local rng=Random.new(883)
- local function box(name,pos,size,hex,mat,shape)
-  local o=p(model,name,pos,size,hex,shape,mat,false);o.CastShadow=false;if name=="FacadePier" or name=="Penthouse" or name=="RoofCornice" then o:SetAttribute("OptionalArt",true) end;return o
+ if parent:FindFirstChild("CityGround") then return end
+ local ground=p(parent,"CityGround",Vector3.new(595,-10,510),Vector3.new(1800,1,1800),0xb3c6a9,nil,Enum.Material.Grass,false)
+ ground.CastShadow=false
+ ground.CanQuery=false
+end
+
+cityBlock=function(parent,base)
+ if parent:FindFirstChild("CityBlock") then return end
+ local block=Instance.new("Folder")
+ block.Name="CityBlock";block.Parent=parent
+ local rng=Random.new(math.floor(base.X+base.Z*7+883))
+ local function box(name,x,y,z,w,h,d,c,mat,shape)
+  local o=p(block,name,Vector3.new(base.X+x,y,base.Z+z),Vector3.new(w,h,d),c,shape,mat,false)
+  o.CastShadow=false;o.CanQuery=false
+  return o
  end
- box("CityGround",Vector3.new(0,-10,0),Vector3.new(1800,1,1800),0xb3c6a9,Enum.Material.Grass)
- for i=-4,4 do
-  box("Road",Vector3.new(i*170-85,-9.3,0),Vector3.new(18,.2,1500),0x505c68,Enum.Material.Asphalt)
-  box("Road",Vector3.new(0,-9.3,i*170-85),Vector3.new(1500,.2,18),0x505c68,Enum.Material.Asphalt)
- end
- -- A real urban grid with stepped rooftops and contrasting window bands.
- for i=1,28 do
-  local angle=i*math.pi*2/28;local dist=285+rng:NextNumber(0,145)
-  local x=math.cos(angle)*dist;local z=math.sin(angle)*dist
-  local height=rng:NextNumber(38,155);local w=rng:NextNumber(24,42);local d=rng:NextNumber(23,37)
-  local colors={0xd5d6cd,0xc3cdd1,0x91a6b5,0xb1bdb4};local color=colors[i%4+1]
-  box("Building",Vector3.new(x,height/2-9,z),Vector3.new(w,height,d),color,Enum.Material.Concrete)
-  box("RoofCornice",Vector3.new(x,height-8.6,z),Vector3.new(w+1.5,.85,d+1.5),0xe4e2d7,Enum.Material.Concrete)
-  for _,a in ipairs({-1,1}) do
-   box("WindowBand",Vector3.new(x+a*(w/2+.08),height*.49-9,z),Vector3.new(.13,height*.83,d*.73),0x59758b,Enum.Material.SmoothPlastic)
-   box("WindowBand",Vector3.new(x,height*.49-9,z+a*(d/2+.08)),Vector3.new(w*.73,height*.83,.13),0x59758b,Enum.Material.SmoothPlastic)
-   -- Two vertical mullions per face at near skyline scale.
-   box("FacadePier",Vector3.new(x+a*(w/2+.2),height*.49-9,z),Vector3.new(.32,height*.83,.45),color)
-   box("FacadePier",Vector3.new(x,height*.49-9,z+a*(d/2+.2)),Vector3.new(.45,height*.83,.32),color)
+ box("Plaza",0,-9.1,0,128,.45,114,0xdcd4bf,Enum.Material.Concrete)
+ -- Each plot owns its north and east roads. Neighboring plots share them.
+ box("Road",85,-9.25,0,18,.2,170,0x505c68,Enum.Material.Asphalt)
+ box("Road",0,-9.20,85,170,.2,18,0x505c68,Enum.Material.Asphalt)
+ if base.X==0 then box("Road",-85,-9.25,0,18,.2,170,0x505c68,Enum.Material.Asphalt) end
+ if base.Z==0 then box("Road",0,-9.20,-85,170,.2,18,0x505c68,Enum.Material.Asphalt) end
+ local locations={{-69,-34},{-69,0},{-69,34},{69,-34},{69,0},{69,34},{-29,-69},{29,-69},{-29,69},{29,69}}
+ local colors={0xd5d6cd,0xc3cdd1,0x91a6b5,0xb1bdb4}
+ for i,loc in ipairs(locations) do
+  local x,z=loc[1],loc[2]
+  local w,d=rng:NextNumber(13,18),rng:NextNumber(13,18)
+  local height=rng:NextNumber(24,58)
+  local color=colors[(i-1)%#colors+1]
+  box("Building",x,height/2-9,z,w,height,d,color,Enum.Material.Concrete)
+  box("RoofCornice",x,height-8.7,z,w+1,.65,d+1,0xe4e2d7,Enum.Material.Concrete)
+  for _,side in ipairs({-1,1}) do
+   box("WindowBand",x+side*(w/2+.08),height*.49-9,z,.13,height*.81,d*.75,0x59758b,Enum.Material.SmoothPlastic)
+   box("WindowBand",x,height*.49-9,z+side*(d/2+.08),w*.75,height*.81,.13,0x59758b,Enum.Material.SmoothPlastic)
+   for floor=1,3 do
+    local y=-9+height*floor/4
+    box("FacadeBand",x+side*(w/2+.18),y,z,.22,.34,d*.77,color,Enum.Material.Metal)
+    box("FacadeBand",x,y,z+side*(d/2+.18),w*.77,.34,.22,color,Enum.Material.Metal)
+   end
   end
-  if i%3==0 then box("Penthouse",Vector3.new(x,height-5,z),Vector3.new(w*.57,7,d*.57),0xe0e2db,Enum.Material.Concrete) end
+  if i%3==0 then
+   box("Penthouse",x,height-5,z,w*.55,7,d*.55,0xe0e2db,Enum.Material.Concrete)
+  end
  end
- -- Low-poly tree canopies and paved plazas near the first row of player towers.
- for i=0,7 do
-  local x=i*170
-  box("Plaza",Vector3.new(x,-9.1,0),Vector3.new(130,.45,114),0xdcd4bf,Enum.Material.Concrete)
-  for _,a in ipairs({-1,1}) do
-   for _,z in ipairs({-45,45}) do
-    local tx=x+a*54
-    box("Planter",Vector3.new(tx,-8.65,z),Vector3.new(7,1.1,7),0xa2a79c,Enum.Material.Concrete)
-    box("Trunk",Vector3.new(tx,-5.4,z),Vector3.new(.7,6,.7),0x9c7757,Enum.Material.Wood)
-    box("Canopy",Vector3.new(tx,-1.6,z),Vector3.new(7,7.8,7),0x80ad86,Enum.Material.SmoothPlastic,Enum.PartType.Ball)
+ for _,x in ipairs({-56,56}) do
+  for _,z in ipairs({-45,45}) do
+   box("Planter",x,-8.65,z,5,1,5,0xa2a79c,Enum.Material.Concrete)
+   box("Trunk",x,-6.1,z,.65,4,.65,0x9c7757,Enum.Material.Wood)
+   box("Canopy",x,-3.1,z,5.5,5.8,5.5,0x67936c,Enum.Material.SmoothPlastic,Enum.PartType.Ball)
+   for k=1,3 do
+    local angle=k*math.pi*2/3
+    box("LeafCluster",x+math.cos(angle)*1.8,-3.5,z+math.sin(angle)*1.8,3.7,4.1,3.7,k==1 and 0x83ad78 or 0x739d70,Enum.Material.SmoothPlastic,Enum.PartType.Ball)
    end
   end
  end

@@ -1,3 +1,5 @@
 /build/
 /sourcemap.json
 /CleanTheHouse.rbxlx
+__pycache__/
+*.pyc

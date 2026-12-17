@@ -13,3 +13,22 @@ local m=E.normalize(s,10);assert(m.tokens==3 and m.equipped=="foam" and m.invent
 assert(E.boss(10).hp>E.boss(5).hp)
 assert(E.rate(s)==.25)
 print("Economy and equipment checks passed")
+
+local s = E.fresh(100)
+assert(E.accrue(s, 104) == 1)
+assert(E.accrue(s, 102) == 0 and s.updatedAt == 104)
+local power = E.Upgrades[1]
+assert(not E.purchase(s, power.key, 104))
+s.cash = E.cost(power, 0)
+assert(E.purchase(s, power.key, 104))
+assert(s.levels.power == 1 and s.cash == 0)
+assert(E.stats(s.levels).power > E.stats(E.fresh(104).levels).power)
+for level = 0, 30 do
+    assert(E.cost(power, level + 1) > E.cost(power, level))
+end
+s.bossWins = 3
+s.pet = "mint"
+assert(E.pet(s).id == "mint")
+s.bossWins = 0
+assert(E.pet(s) == nil)
+print("Economy purchases, passive income, scaling and pet checks OK")

@@ -36,6 +36,7 @@ jobs:
           find src tests -name '*.lua' -print0 | xargs -0 luau-compile --null
           luau tests/Progression.spec.lua
           luau scripts/economy-test.luau
+          python -m unittest discover -s tests -p 'test_*.py'
       - name: Build place from source
         run: |
           mkdir -p build

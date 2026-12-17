@@ -1,9 +1,9 @@
+local startRoomCamera=require(script.Parent.Art.RoomCamera)
 local createWorkshop = require(script.Parent.UI.Workshop)
 local Components = require(script.Parent.UI.Components)
 local startAudio = require(script.Parent.Audio.Score)
 local animateFloor = require(script.Parent.Art.Animation)
 local startCompanion = require(script.Parent.Art.Companion)
-local startFurniture = require(script.Parent.Art.Furniture)
 local startEffects = require(script.Parent.Art.CleaningEffects)
 local Players=game:GetService("Players")
 local ReplicatedStorage=game:GetService("ReplicatedStorage")
@@ -47,15 +47,14 @@ local altitude=label(job,"",UDim2.fromOffset(10,130),UDim2.new(1,-20,0,15),10,mu
 local towerBtn=button(gui,"TOWER VIEW [V]",UDim2.new(1,-12,0,174),UDim2.fromOffset(154,35),blue);towerBtn.AnchorPoint=Vector2.new(1,0)
 local qualityBtn=button(gui,"GRAPHICS: AUTO",UDim2.new(1,-12,0,216),UDim2.fromOffset(154,31),paper);qualityBtn.AnchorPoint=Vector2.new(1,0)
 local perfLabel=label(gui,"",UDim2.new(1,-166,0,251),UDim2.fromOffset(154,20),11,ink);perfLabel.TextXAlignment=Enum.TextXAlignment.Right;perfLabel.TextStrokeColor3=Color3.fromHex("182642");perfLabel.TextStrokeTransparency=.2
+startRoomCamera(function() return overview end)
 local function setOverview(value)
  overview=value;local cam=workspace.CurrentCamera;if not cam then return end
  towerBtn.Text=overview and "PLAY VIEW [V]" or "TOWER VIEW [V]"
  if overview then if controls then controls:Disable() end;cam.CameraType=Enum.CameraType.Scriptable
- else if controls then controls:Enable() end;cam.CameraType=Enum.CameraType.Custom;local hum=player.Character and player.Character:FindFirstChildOfClass("Humanoid");if hum then cam.CameraSubject=hum end end
+ else if controls then controls:Enable() end;cam.CameraType=Enum.CameraType.Custom;cam.FieldOfView=55;local hum=player.Character and player.Character:FindFirstChildOfClass("Humanoid");if hum then cam.CameraSubject=hum end end
 end
 towerBtn.Activated:Connect(function() setOverview(not overview) end)
-local refreshArt
-local artKey=""
 local optionalArt={}
 local function trackOptional(obj)
  if obj:IsA("BasePart") and obj:GetAttribute("OptionalArt")==true then optionalArt[obj]=true;obj.LocalTransparencyModifier=lowGraphics and 1 or 0 end
@@ -72,7 +71,7 @@ local function applyGraphics(low)
  if lowGraphics==low then return end
  lowGraphics=low;Lighting.GlobalShadows=not low
  for _,fx in ipairs(Lighting:GetChildren()) do if fx:IsA("BloomEffect") then fx.Enabled=not low end end
- refreshOptional();if refreshArt then task.defer(refreshArt) end
+ refreshOptional()
 end
 qualityBtn.Activated:Connect(function()
  graphicsMode=graphicsMode=="AUTO" and "HIGH" or graphicsMode=="HIGH" and "FAST" or "AUTO"
@@ -83,7 +82,6 @@ local localFX=Instance.new("Folder");localFX.Name="LocalCleaningEffects";localFX
 local marker=Instance.new("Part");marker.Name="CleaningTarget";marker.Shape=Enum.PartType.Cylinder;marker.Size=Vector3.new(.08,3.3,3.3);marker.Anchored=true;marker.CanCollide=false;marker.CanQuery=false;marker.CanTouch=false;marker.CastShadow=false;marker.Material=Enum.Material.Neon;marker.Color=Color3.fromRGB(107,236,187);marker.Transparency=1;marker.Parent=localFX
 local function getView() return currentView end
 local function isFast() return lowGraphics end
-refreshArt=startFurniture(gui,localFX,getView,isFast)
 local cleaningFX=startEffects(localFX,isFast)
 RunService.RenderStepped:Connect(function(dt)
  frames+=1;local now=os.clock();if now-lastFps>=1 then local fps=math.floor(frames/(now-lastFps)+.5);perfLabel.Text=fps.." FPS";frames=0;lastFps=now;if graphicsMode=="AUTO" then if fps<43 then slowFrames+=1;fastFrames=0 elseif fps>57 then fastFrames+=1;slowFrames=0 else slowFrames=0;fastFrames=0 end;if slowFrames>=2 then applyGraphics(true);slowFrames=0 elseif fastFrames>=10 and lowGraphics then fastFrames=0 end;qualityBtn.Text=lowGraphics and "AUTO: FAST" or "AUTO: HIGH" end end
@@ -194,7 +192,7 @@ update.OnClientEvent:Connect(function(v)
   if v.event=="ascend" then setOverview(false);liftOverlay.Visible=true;liftLabel.Text="FLOOR "..money(v.amount);liftOverlay.BackgroundTransparency=.85;TweenService:Create(liftOverlay,TweenInfo.new(.2),{BackgroundTransparency=.4}):Play();task.delay(1.3,function() TweenService:Create(liftOverlay,TweenInfo.new(.25),{BackgroundTransparency=1}):Play();task.wait(.26);liftOverlay.Visible=false end) end
   play(v.event);toastId+=1;local id=toastId;local messages={perk="BOOST EQUIPPED",dodge="DODGED! +40 CHARGE",equipment=v.name or "NEW EQUIPMENT",bossStart="BOSS CHALLENGE!",bossWarn="DODGE THE RED AREA!",bossHit="KNOCKED BACK!",bossWin="BOSS DEFEATED! +$"..money(v.amount),upgrade="UPGRADE PURCHASED!",complete="FLOOR COMPLETE! +$"..money(v.amount),gold="GOLDEN MESS! +$"..money(v.amount),contract="CONTRACT COMPLETE! +$"..money(v.amount),sweep="POWER SWEEP!",ascend="ASCENDING TO FLOOR "..money(v.amount)};toast.Text=messages[v.event] or ("+$"..money(v.amount));toast.TextColor3=v.event=="gold" and gold or green;toast.TextTransparency=0;task.delay(1.2,function() if toastId==id then toast.Text="" end end);return
  end
- current=v;currentView=v;startup.Visible=false;if artKey~=tostring(v.level) then artKey=tostring(v.level);task.defer(refreshArt) end;
+ current=v;currentView=v;startup.Visible=false;
  bossPanel.Visible=v.bossHp~=nil;paintFight(v)
  if bossPanel.Visible and overview then setOverview(false) end
  local hideSide=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.X<700 and workspace.CurrentCamera.ViewportSize.Y>=540 and bossPanel.Visible

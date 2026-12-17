@@ -1,22 +1,14 @@
 local Economy = require(game:GetService("ReplicatedStorage"):WaitForChild("CleanShared"):WaitForChild("Economy"))
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
-local buildStage = require(script.Parent.Showroom)
 local player = game:GetService("Players").LocalPlayer
 
 local function animateFloor(localFX,marker,getView,isFast,isOverview)
- local stage,key,enemy,handLink,beam,last,previousHp
+ local enemy,handLink,beam,last,previousHp
  local endpoint=Instance.new("Attachment");endpoint.Parent=marker
  RunService.RenderStepped:Connect(function(dt)
   local v=getView()
   if not v then return end
-  local id=tostring(v.level)..tostring(isFast())
-  if key~=id then
-   key=id
-   if stage then stage:Destroy() end
-   stage=buildStage(v,isFast(),localFX)
-   enemy=nil;previousHp=nil
-  end
   local t=os.clock()
   if v.bossHp and (not enemy or not enemy.Parent) then
    local plots=workspace:FindFirstChild("CleaningPlots")
