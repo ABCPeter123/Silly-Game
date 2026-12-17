@@ -1,0 +1,31 @@
+name: Roblox checks
+on:
+  push:
+    paths:
+      - 'roblox/**'
+      - '.github/workflows/roblox-checks.yml'
+  pull_request:
+    paths:
+      - 'roblox/**'
+      - '.github/workflows/roblox-checks.yml'
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node roblox/scripts/check-package.mjs
+      - run: |
+          git clone --depth 1 https://github.com/luau-lang/luau.git /tmp/luau
+          cmake -S /tmp/luau -B /tmp/luau-build -DCMAKE_BUILD_TYPE=Release -DLUAU_BUILD_TESTS=OFF
+          cmake --build /tmp/luau-build --target Luau.Compile.CLI --parallel 2
+      - run: |
+          find roblox/src -name '*.lua' -print0 | while IFS= read -r -d '' f; do
+            echo "Compiling $f"
+            /tmp/luau-build/luau-compile "$f" >/dev/null || exit 1
+          done
+          /tmp/luau-build/luau-compile roblox/Install.lua >/dev/null
