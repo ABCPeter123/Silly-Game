@@ -1,30 +1,17 @@
 # Clean the House! Simulator
 
-A silly Roblox-inspired 3D incremental cleaning game, made with React, Vite and Three.js.
+A Roblox-inspired 3D incremental cleaning simulator. React + Vite + Three.js, procedural assets and original Web Audio effects.
 
-## Run locally
-
-Requires Node.js 18+ (Node 22 recommended).
-
+## Start
 ```sh
 npm install
 npm run dev
 ```
+Open the URL Vite prints. Run `npm test` and `npm run build` for checks.
 
-Open the URL Vite prints (normally http://localhost:5173). For production: npm run build, then npm run preview.
+## Play
+WASD / arrows move, Q/E or right drag rotates, scroll zooms, Space cleans when auto-clean is off, B opens upgrades. Touch controls are included. Complete each job to advance to the next level. There is no final stage or upgrade-level cap; ten themed layouts rotate with deterministic variations, increasing difficulty, payouts and room sizes. Object counts and movement/range asymptotically stabilize to preserve playability.
 
-## How to play
+Passive cash accrues at $0.25/s + $0.18/s per completed job + $1.10/s × business level^1.45. The same rate applies online and offline, with no elapsed-time cap. The browser stores the last settlement timestamp and fractional earnings, and settles before changing income rates. Local storage is not a secure server economy; use one active tab and the same browser profile. Clearing storage deletes progress. Legacy saves keep cash, jobs, cleaned count and upgrades, and start the new campaign at jobs + 1 with a fresh layout.
 
-- WASD or arrow keys: move. Q/E or right drag: rotate camera. Scroll: zoom.
-- Auto-clean starts enabled. Walk near a mess to clean it. Toggle auto-clean off for manual cleaning with Space or left mouse.
-- B opens the upgrade shop. Spend cash on mop power, speed, range, tips and a robot vacuum.
-- Finish jobs to unlock larger, harder and more profitable houses. Repeat any unlocked job.
-- Touch controls are included. Progress, job state and upgrades save locally in the browser.
-
-All assets are procedural. No accounts, backend, external models or API keys are required.
-
-Run npm test for economy tests.
-
-## Rendering and performance
-
-Auto graphics mode adjusts render resolution from measured frame rate. High quality keeps a higher pixel density and cached directional shadows; Performance lowers resolution and disables the expensive shadow map while retaining soft contact shadows. The HUD displays measured FPS and render draw calls. Static rooms and scenery use merged vertex-colored meshes, messes use GPU instancing, and cleaning particles share a single draw call. Camera and movement use frame-rate-independent damping. The game still uses the original local save format.
+Graphics: Auto adapts resolution based on FPS; High quality keeps cached shadows; Performance lowers resolution and uses soft contact shadows. Static geometry and dirt are batched. Audio is synthesized locally and activates on interaction; toggle it in the HUD.
