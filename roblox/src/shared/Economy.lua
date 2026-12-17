@@ -6,7 +6,7 @@ Economy.Themes = {
  {"Power Gym","gym",0xb9d6ee,0xef776a},{"Grand Hotel","hotel",0xf9e4b5,0xa38bd0},
  {"Beach Club","beach",0xfce2b4,0x36b8c6},{"Space Museum","museum",0xb6c8eb,0x7586eb}
 }
-Economy.FloorHeight=18
+Economy.FloorHeight=22
 Economy.SectorFloors=256
 function Economy.floorY(level) return 25+((level-1)%Economy.SectorFloors)*Economy.FloorHeight end
 function Economy.milestone(level) return level%5==0 end
