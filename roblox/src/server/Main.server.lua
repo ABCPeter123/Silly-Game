@@ -180,10 +180,10 @@ local function step(p,v,dt,t)
   if math.abs(delta.X)>v.world.width/2+2 or math.abs(delta.Z)>v.world.depth/2+2 or delta.Y< -8 or delta.Y>30 then teleport(p,v)
   elseif v.boss then
    local boss=v.boss;local dist=(Vector3.new(root.Position.X,0,root.Position.Z)-Vector3.new(boss.position.X,0,boss.position.Z)).Magnitude
-   if dist<=math.max(9,v.stats.range) and (v.auto or t<v.manualUntil) then hitBoss(p,v,v.stats.power*Economy.weaponPower(s)*dt) end
+   if dist<=math.min(v.bossInfo.radius+1,math.max(7,v.stats.range)) and (v.auto or t<v.manualUntil) then hitBoss(p,v,v.stats.power*Economy.weaponPower(s)*dt) end
    if v.boss then
-    if not v.bossAttack and t>=v.bossNext then v.bossAttack=t+1.1;boss.ring.Transparency=.48;boss.body.Material=Enum.Material.Neon;notify(p,"bossWarn",0)
-    elseif v.bossAttack and t>=v.bossAttack then boss.ring.Transparency=1;boss.body.Material=Enum.Material.SmoothPlastic;v.bossAttack=nil;v.bossNext=t+3.4;if dist<9 then local push=Vector3.new(root.Position.X-boss.position.X,0,root.Position.Z-boss.position.Z);if push.Magnitude<.1 then push=Vector3.new(1,0,0) end;root.AssemblyLinearVelocity=push.Unit*38+Vector3.new(0,12,0);notify(p,"bossHit",0) end end
+    if not v.bossAttack and t>=v.bossNext then v.bossAttack=t+v.bossInfo.windup;boss.ring.Transparency=.48;boss.body.Material=Enum.Material.Neon;notify(p,"bossWarn",0)
+    elseif v.bossAttack and t>=v.bossAttack then boss.ring.Transparency=1;boss.body.Material=Enum.Material.SmoothPlastic;v.bossAttack=nil;v.bossNext=t+v.bossInfo.cooldown;if dist<v.bossInfo.radius then local push=Vector3.new(root.Position.X-boss.position.X,0,root.Position.Z-boss.position.Z);if push.Magnitude<.1 then push=Vector3.new(1,0,0) end;root.AssemblyLinearVelocity=push.Unit*38+Vector3.new(0,12,0);notify(p,"bossHit",0) end end
    end
   elseif not s.completed then
    local d,i=nearest(v,root.Position,v.stats.range);if d then v.target=d.hp/d.max;v.targetPosition=d.position;if v.auto or t<v.manualUntil then clean(p,v,d,i,v.stats.power*Economy.weaponPower(s)*dt,t) end end

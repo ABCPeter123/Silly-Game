@@ -100,7 +100,7 @@ function Economy.roll(s,value)
 end
 function Economy.boss(level)
  local names={"Dust Titan","Slime Overlord","Rust Golem","Neon Wraith","Cosmic Grime"}
- local n=math.floor(level/5);return {name=names[(n-1)%#names+1],hp=math.ceil(30*(1+(level-1)*.10)^1.65),reward=math.ceil(140*(1+(level-1)*.10)^2.25),color=({0xa87b62,0x72cf9c,0xd99970,0xa697ef,0x72bce8})[(n-1)%5+1]}
+ local n=math.floor(level/5);return {name=names[(n-1)%#names+1],hp=math.ceil(30*(1+(level-1)*.10)^1.65),reward=math.ceil(140*(1+(level-1)*.10)^2.25),color=({0xa87b62,0x72cf9c,0xd99970,0xa697ef,0x72bce8})[(n-1)%5+1],radius=({9,11,8,13,10})[(n-1)%5+1],windup=({1.1,1.45,.9,1.6,1.2})[(n-1)%5+1],cooldown=({3.4,3.8,2.6,4.1,3.0})[(n-1)%5+1]}
 end
 function Economy.fresh(now)
  return {version=1,cash=0,cleaned=0,jobs=0,level=1,levels={power=0,speed=0,range=0,pay=0,bot=0,business=0,sweep=0},updatedAt=now,passiveEarned=0,charge=0,contractPaid=false,bestCombo=0,tokens=0,inventory={mop=1},equipped="mop",bossHp=nil,bossWins=0}
@@ -382,7 +382,7 @@ function World.boss(parent,position,info)
  detail("Brow",Vector3.new(0,1.55,-2.1),Vector3.new(3,.35,.5),0x35445d)
  detail("Mouth",Vector3.new(0,-.8,-2.45),Vector3.new(1.7,.28,.18),0x35445d)
  detail("Crown",Vector3.new(0,3.3,0),Vector3.new(2.4,.65,2.4),0xffd877,nil,Enum.Material.Metal)
- local ring=part(parent,"BossWarning",position+Vector3.new(0,.15,0),Vector3.new(.09,18,18),0xf19b68,Enum.PartType.Cylinder,Enum.Material.Neon,false);ring.CFrame*=CFrame.Angles(0,0,math.pi/2);ring.Transparency=1
+ local ring=part(parent,"BossWarning",position+Vector3.new(0,.15,0),Vector3.new(.09,info.radius*2,info.radius*2),0xf19b68,Enum.PartType.Cylinder,Enum.Material.Neon,false);ring.CFrame*=CFrame.Angles(0,0,math.pi/2);ring.Transparency=1
  return {model=model,body=body,ring=ring,position=position}
 end
 function World.robot(parent,position)
@@ -462,7 +462,7 @@ function Tower.skyline(parent)
   box("Road",Vector3.new(0,-9.3,i*150),Vector3.new(1400,.2,19),0x6b7d8a)
  end
  for i=1,28 do
-  local angle=i*math.pi*2/42;local dist=265+rng:NextNumber(0,135);local height=rng:NextNumber(30,145);local x=math.cos(angle)*dist;local z=math.sin(angle)*dist;local w=rng:NextNumber(16,31);local d=rng:NextNumber(16,28)
+  local angle=i*math.pi*2/28;local dist=265+rng:NextNumber(0,135);local height=rng:NextNumber(30,145);local x=math.cos(angle)*dist;local z=math.sin(angle)*dist;local w=rng:NextNumber(16,31);local d=rng:NextNumber(16,28)
   box("Building",Vector3.new(x,height/2-9,z),Vector3.new(w,height,d),({0xb0c5d2,0xd1dce0,0x8ea5b8,0xadc0b6})[i%4+1],Enum.Material.Concrete)
   box("Roof",Vector3.new(x,height-8.6,z),Vector3.new(w+1,.8,d+1),0xe4e8e7)
   -- Opaque window bands keep the skyline cheap to render.
@@ -657,10 +657,10 @@ local function step(p,v,dt,t)
   if math.abs(delta.X)>v.world.width/2+2 or math.abs(delta.Z)>v.world.depth/2+2 or delta.Y< -8 or delta.Y>30 then teleport(p,v)
   elseif v.boss then
    local boss=v.boss;local dist=(Vector3.new(root.Position.X,0,root.Position.Z)-Vector3.new(boss.position.X,0,boss.position.Z)).Magnitude
-   if dist<=math.max(9,v.stats.range) and (v.auto or t<v.manualUntil) then hitBoss(p,v,v.stats.power*Economy.weaponPower(s)*dt) end
+   if dist<=math.min(v.bossInfo.radius+1,math.max(7,v.stats.range)) and (v.auto or t<v.manualUntil) then hitBoss(p,v,v.stats.power*Economy.weaponPower(s)*dt) end
    if v.boss then
-    if not v.bossAttack and t>=v.bossNext then v.bossAttack=t+1.1;boss.ring.Transparency=.48;boss.body.Material=Enum.Material.Neon;notify(p,"bossWarn",0)
-    elseif v.bossAttack and t>=v.bossAttack then boss.ring.Transparency=1;boss.body.Material=Enum.Material.SmoothPlastic;v.bossAttack=nil;v.bossNext=t+3.4;if dist<9 then local push=Vector3.new(root.Position.X-boss.position.X,0,root.Position.Z-boss.position.Z);if push.Magnitude<.1 then push=Vector3.new(1,0,0) end;root.AssemblyLinearVelocity=push.Unit*38+Vector3.new(0,12,0);notify(p,"bossHit",0) end end
+    if not v.bossAttack and t>=v.bossNext then v.bossAttack=t+v.bossInfo.windup;boss.ring.Transparency=.48;boss.body.Material=Enum.Material.Neon;notify(p,"bossWarn",0)
+    elseif v.bossAttack and t>=v.bossAttack then boss.ring.Transparency=1;boss.body.Material=Enum.Material.SmoothPlastic;v.bossAttack=nil;v.bossNext=t+v.bossInfo.cooldown;if dist<v.bossInfo.radius then local push=Vector3.new(root.Position.X-boss.position.X,0,root.Position.Z-boss.position.Z);if push.Magnitude<.1 then push=Vector3.new(1,0,0) end;root.AssemblyLinearVelocity=push.Unit*38+Vector3.new(0,12,0);notify(p,"bossHit",0) end end
    end
   elseif not s.completed then
    local d,i=nearest(v,root.Position,v.stats.range);if d then v.target=d.hp/d.max;v.targetPosition=d.position;if v.auto or t<v.manualUntil then clean(p,v,d,i,v.stats.power*Economy.weaponPower(s)*dt,t) end end
@@ -830,7 +830,7 @@ end
 qualityBtn.Activated:Connect(function()
  graphicsMode=graphicsMode=="AUTO" and "HIGH" or graphicsMode=="HIGH" and "FAST" or "AUTO"
  qualityBtn.Text="GRAPHICS: "..graphicsMode;slowFrames=0;fastFrames=0
- if graphicsMode~="AUTO" then applyGraphics(graphicsMode=="FAST") end
+ if graphicsMode~="AUTO" then applyGraphics(graphicsMode=="FAST") else applyGraphics(false) end
 end)
 local localFX=Instance.new("Folder");localFX.Name="LocalCleaningEffects";localFX.Parent=workspace
 local marker=Instance.new("Part");marker.Name="CleaningTarget";marker.Shape=Enum.PartType.Cylinder;marker.Size=Vector3.new(.08,3.3,3.3);marker.Anchored=true;marker.CanCollide=false;marker.CanQuery=false;marker.CanTouch=false;marker.CastShadow=false;marker.Material=Enum.Material.Neon;marker.Color=Color3.fromRGB(107,236,187);marker.Transparency=1;marker.Parent=localFX
@@ -846,7 +846,7 @@ local function cleaningFX(position,goldMess,amount)
  Debris:AddItem(p,.8);task.delay(.8,function() fxCount=math.max(0,fxCount-1) end)
 end
 RunService.RenderStepped:Connect(function(dt)
- frames+=1;local now=os.clock();if now-lastFps>=1 then local fps=math.floor(frames/(now-lastFps)+.5);perfLabel.Text=fps.." FPS";frames=0;lastFps=now;if graphicsMode=="AUTO" then if fps<43 then slowFrames+=1;fastFrames=0 elseif fps>57 then fastFrames+=1;slowFrames=0 else slowFrames=0;fastFrames=0 end;if slowFrames>=2 then applyGraphics(true);slowFrames=0 elseif fastFrames>=10 and not lowGraphics then applyGraphics(false);fastFrames=0 end;qualityBtn.Text=lowGraphics and "AUTO: FAST" or "AUTO: HIGH" end end
+ frames+=1;local now=os.clock();if now-lastFps>=1 then local fps=math.floor(frames/(now-lastFps)+.5);perfLabel.Text=fps.." FPS";frames=0;lastFps=now;if graphicsMode=="AUTO" then if fps<43 then slowFrames+=1;fastFrames=0 elseif fps>57 then fastFrames+=1;slowFrames=0 else slowFrames=0;fastFrames=0 end;if slowFrames>=2 then applyGraphics(true);slowFrames=0 elseif fastFrames>=10 and lowGraphics then fastFrames=0 end;qualityBtn.Text=lowGraphics and "AUTO: FAST" or "AUTO: HIGH" end end
  local v=currentView;local cam=workspace.CurrentCamera
  if v and v.targetPosition and not overview then marker.CFrame=CFrame.new(v.targetPosition+Vector3.new(0,.06,0))*CFrame.Angles(0,0,math.pi/2);marker.Transparency=.78+.08*math.sin(now*6) else marker.Transparency=1 end
  if overview and cam and v and v.origin then

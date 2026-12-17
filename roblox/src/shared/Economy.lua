@@ -51,7 +51,7 @@ function Economy.roll(s,value)
 end
 function Economy.boss(level)
  local names={"Dust Titan","Slime Overlord","Rust Golem","Neon Wraith","Cosmic Grime"}
- local n=math.floor(level/5);return {name=names[(n-1)%#names+1],hp=math.ceil(30*(1+(level-1)*.10)^1.65),reward=math.ceil(140*(1+(level-1)*.10)^2.25),color=({0xa87b62,0x72cf9c,0xd99970,0xa697ef,0x72bce8})[(n-1)%5+1]}
+ local n=math.floor(level/5);return {name=names[(n-1)%#names+1],hp=math.ceil(30*(1+(level-1)*.10)^1.65),reward=math.ceil(140*(1+(level-1)*.10)^2.25),color=({0xa87b62,0x72cf9c,0xd99970,0xa697ef,0x72bce8})[(n-1)%5+1],radius=({9,11,8,13,10})[(n-1)%5+1],windup=({1.1,1.45,.9,1.6,1.2})[(n-1)%5+1],cooldown=({3.4,3.8,2.6,4.1,3.0})[(n-1)%5+1]}
 end
 function Economy.fresh(now)
  return {version=1,cash=0,cleaned=0,jobs=0,level=1,levels={power=0,speed=0,range=0,pay=0,bot=0,business=0,sweep=0},updatedAt=now,passiveEarned=0,charge=0,contractPaid=false,bestCombo=0,tokens=0,inventory={mop=1},equipped="mop",bossHp=nil,bossWins=0}

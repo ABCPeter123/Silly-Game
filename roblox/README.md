@@ -43,3 +43,5 @@ Floor spacing is now 13 studs. Completed floors retain the existing archive deta
 
 ### Optional cosmetic monetization
 Create two game passes under Creator Hub > Monetization > Passes for this experience, suggested prices 19 Robux for Golden equipment and 29 Robux for Rainbow trail. In Roblox Studio, select ServerStorage and add numeric attributes GoldMopPassId and RainbowTrailPassId with the corresponding real pass IDs. Publish to the existing experience. The shop queries Roblox for availability and the price, and the server checks ownership before granting cosmetics. Until configured, buttons display UNAVAILABLE. No paid currency, paid random rewards, paid combat power or paid salvage. Test in a published private experience before enabling purchases.
+
+Boss variants have different attack radii, wind-up durations and cooldowns. Auto graphics selects Fast for the rest of the session after sustained low FPS; switch back to Auto or High to retest shadows.

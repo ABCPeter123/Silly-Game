@@ -186,7 +186,7 @@ function World.boss(parent,position,info)
  detail("Brow",Vector3.new(0,1.55,-2.1),Vector3.new(3,.35,.5),0x35445d)
  detail("Mouth",Vector3.new(0,-.8,-2.45),Vector3.new(1.7,.28,.18),0x35445d)
  detail("Crown",Vector3.new(0,3.3,0),Vector3.new(2.4,.65,2.4),0xffd877,nil,Enum.Material.Metal)
- local ring=part(parent,"BossWarning",position+Vector3.new(0,.15,0),Vector3.new(.09,18,18),0xf19b68,Enum.PartType.Cylinder,Enum.Material.Neon,false);ring.CFrame*=CFrame.Angles(0,0,math.pi/2);ring.Transparency=1
+ local ring=part(parent,"BossWarning",position+Vector3.new(0,.15,0),Vector3.new(.09,info.radius*2,info.radius*2),0xf19b68,Enum.PartType.Cylinder,Enum.Material.Neon,false);ring.CFrame*=CFrame.Angles(0,0,math.pi/2);ring.Transparency=1
  return {model=model,body=body,ring=ring,position=position}
 end
 function World.robot(parent,position)
