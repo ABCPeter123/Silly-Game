@@ -39,10 +39,10 @@ The place includes a static furnished preview and a permanent spawn platform. Pr
 Overview temporarily disables avatar movement, and the tower core uses segmented supports reaching the city ground.
 
 ## Compact tower, boss and equipment update
-Floor spacing is now 13 studs. Completed floors retain the existing archive detail tiers. Auto graphics mode reduces shadow and bloom cost if frame rate stays below 43 FPS; choose HIGH or FAST manually using the graphics button. The default is AUTO. Each floor has a deterministic contract modifier, and every fifth floor ends in a boss encounter after cleaning the regular messes. Stand near the boss and clean to deal damage, use Q for a charged strike and move out of the orange warning circle. Boss HP and defeated boss counts persist. Defeating a boss grants 3 additional salvage; every completed floor grants 1 salvage. R opens the equipment workshop. Salvage can be earned only through gameplay, never bought with Robux, and cannot be traded. Recycle 3 salvage for Foam (50%), Vortex (30%), Plasma (15%), Solar (4%) or Nova (1%). Alternatively craft any specific item for its displayed salvage price. Duplicates increase that weapon's power by 12% of base power each. Equipment changes cleaning and boss power. Old saves migrate automatically.
+Floor spacing is now 13 studs. Completed floors retain the existing archive detail tiers. Auto graphics mode reduces shadow and bloom cost if frame rate stays below 43 FPS; choose HIGH or FAST manually using the graphics button. The default is AUTO. Each floor has a deterministic contract modifier, and every fifth floor ends in a boss encounter after cleaning the regular messes. Stand near the boss and clean to deal damage, use Q for a charged strike and move out of the marked attack area. Boss HP and defeated boss counts persist. Defeating a boss grants 3 additional salvage; every completed floor grants 1 salvage. R opens the equipment workshop. Salvage can be earned only through gameplay, never bought with Robux, and cannot be traded. Recycle 3 salvage for Foam (50%), Vortex (30%), Plasma (15%), Solar (4%) or Nova (1%). Alternatively craft any specific item for its displayed salvage price. Duplicates increase that weapon's power by 12% of base power each. Equipment changes cleaning and boss power. Old saves migrate automatically.
 
 ### Optional cosmetic monetization
-Create two game passes under Creator Hub > Monetization > Passes for this experience, suggested prices 19 Robux for Golden equipment and 29 Robux for Rainbow trail. In Roblox Studio, select ServerStorage and add numeric attributes GoldMopPassId and RainbowTrailPassId with the corresponding real pass IDs. Publish to the existing experience. The shop queries Roblox for availability and the price, and the server checks ownership before granting cosmetics. Until configured, buttons display UNAVAILABLE. No paid currency, paid random rewards, paid combat power or paid salvage. Test in a published private experience before enabling purchases.
+Create two game passes under Creator Hub > Monetization > Passes for this experience, suggested prices 19 Robux for Golden equipment and 29 Robux for Rainbow trail. In Roblox Studio, select ServerStorage and add numeric attributes GoldMopPassId and RainbowTrailPassId with the corresponding real pass IDs. Publish to the existing experience. The shop queries Roblox for availability and the price, and the server checks ownership before granting cosmetics. Until configured, the shop stays hidden. No paid currency, paid random rewards, paid combat power or paid salvage. Test in a published private experience before enabling purchases.
 
 Boss variants have different attack radii, wind-up durations and cooldowns. Auto graphics selects Fast for the rest of the session after sustained low FPS; switch back to Auto or High to retest shadows.
 
@@ -52,3 +52,25 @@ Realistic lighting is saved in the place and Rojo config (Studio-only property).
 Optional rounded furniture uses one shared, generated 300-triangle mesh on the client and at most 36 clones on the active floor. The original parts retain server collision; the visuals are replaced locally only when generation succeeds. FAST mode restores primitives. Published experiences may need Allow Mesh / Image APIs enabled in Security, subject to Roblox eligibility. No permission changes are made automatically. If unavailable, the built-in material art pass still works. UIStroke now uses Border mode on buttons, fixing outlined text. Use Shift+F2 in the Roblox client to inspect render stats and Ctrl+Alt+F6 in Studio for MicroProfiler (shortcuts may vary).
 
 Fast mode also hides marked decorative details on the client without changing collision, floor layout or gameplay. The set is maintained from streaming events, not a per-frame workspace scan.
+
+## Showroom and boss update
+
+Use the newest place or reinstall in edit mode. Existing floors and purchases remain in the same DataStore. The cosmetic shop stays hidden while no passes are available.
+
+- Pick one of two free boosts per floor. Jet adds 35% cleaning power, Mint adds 45% mess cash, Surge doubles charge from cleaning and sustained attacks, Wide increases reach by four studs, and Spark gives each cleaning hit a 20% chance of triple power. The choice persists until the elevator ride. The pair is fixed for that floor.
+- From floor 3 onward, orange-banded armored messes appear among ordinary messes. They take 56% damage and pay 1.8x. Their chance rises by 1.8 percentage points per floor up to 52%. The salvage workshop still offers both direct crafting and recycling with visible odds.
+- Every fifth floor ends with a boss. Watch the red area. Leave the circle, sidestep a beam, or move diagonally out of a cross. Dodging gives 40 charge and 1.8 seconds of increased basic damage. Getting hit interrupts attacks for 1.05 seconds. Rage starts at half health. Basic damage per second and sweep damage have separate ceilings.
+- Your first boss unlocks Bubble Buddy. Each boss increases permanent power using the saved win count. The multiplier is 1 + 0.08 times the square root of wins.
+- Ten lighting and color palettes, destination signs, animated bosses, weapon beams and a local companion. Fast mode drops the extra room decorations. Sound switches between music with effects, effects only and mute. Three exploration motifs and a faster boss sequence use pitched bundled sounds. No external audio IDs are needed.
+
+### Studio playtest
+
+In edit mode, run this in the Command Bar with temporary Studio saves enabled (the default).
+
+```lua
+local storage = game:GetService("ServerStorage")
+storage:SetAttribute("CleanPreviewFloor", 5)
+storage:SetAttribute("CleanPreviewBoss", true)
+```
+
+Press Play. Check warning geometry, dodge charge, sweep, the first companion unlock and the next elevator. Try 10, 15, 20 and 25 for other bosses. Set CleanPreviewBoss to false to test a full floor. Remove both attributes to reset. Preview grants temporary upgrades, cash and salvage only in Studio sessions using temporary data. Check phone layouts, frame time and sound on actual devices before publishing.

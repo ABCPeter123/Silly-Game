@@ -55,7 +55,8 @@ local function send(p,v)
   v.upgrades=upgrades;v.upgradeDirty=false
  end
  if v.floorStat then v.floorStat.Value=s.level;v.cashStat.Value=math.floor(s.cash) end
- update:FireClient(p,{cash=s.cash,level=s.level,house=h.name,jobs=s.jobs,cleaned=s.cleaned,left=v.left,total=v.total,done=s.completed==true,rate=Economy.rate(s),auto=v.auto,combo=v.combo,upgrades=v.upgrades,tokens=s.tokens,inventory=s.inventory,equipped=s.equipped,bossHp=v.boss and s.bossHp or nil,bossMax=v.boss and v.bossInfo.hp or nil,bossName=v.boss and v.bossInfo.name or nil,bossWins=s.bossWins,modifier=v.modifier.name,passes=v.passView,origin=v.world.origin,width=v.world.width,depth=v.world.depth,targetPosition=v.targetPosition,nextHouse=Economy.house(s.level+1).name,bonus=math.ceil(h.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1)),target=v.target,studio=v.studio,offline=v.offline,charge=s.charge,bestCombo=s.bestCombo,contract=v.contract,contractPaid=s.contractPaid, milestone=Economy.milestone(s.level),ascending=v.ascending==true,altitude=(s.level-1)*Economy.FloorHeight})
+ update:FireClient(p,{firing=os.clock()<v.manualUntil,perk=s.perk,warning=v.bossAttack and v.bossAttack.kind,exposed=os.clock()<v.exposed,stunned=os.clock()<v.stunned,
+  cash=s.cash,level=s.level,house=h.name,jobs=s.jobs,cleaned=s.cleaned,left=v.left,total=v.total,done=s.completed==true,rate=Economy.rate(s),auto=v.auto,combo=v.combo,upgrades=v.upgrades,tokens=s.tokens,inventory=s.inventory,equipped=s.equipped,bossHp=v.boss and s.bossHp or nil,bossMax=v.boss and v.bossInfo.hp or nil,bossName=v.boss and v.bossInfo.name or nil,bossWins=s.bossWins,modifier=v.modifier.name,passes=v.passView,origin=v.world.origin,width=v.world.width,depth=v.world.depth,targetPosition=v.targetPosition,nextHouse=Economy.house(s.level+1).name,bonus=math.ceil(h.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1)),target=v.target,studio=v.studio,offline=v.offline,charge=s.charge,bestCombo=s.bestCombo,contract=v.contract,contractPaid=s.contractPaid, milestone=Economy.milestone(s.level),ascending=v.ascending==true,altitude=(s.level-1)*Economy.FloorHeight})
 end
 local function equipMop(character)
  if character:FindFirstChild('CleaningMop') then return end
@@ -126,7 +127,7 @@ local function build(p,v,ride)
  v.world=World.build(v.tower,origin,v.house,s.remaining)
  Tower.build(v.tower,base,s.level)
  if previous then previous.root:Destroy() end
- v.left=0;v.total=0;v.combo=0;v.lastClean=0;v.target=nil;v.robot=nil;v.marked=nil;v.boss=nil;v.bossInfo=nil
+ v.turn=0;v.bossAttack=nil;v.stunned=0;v.exposed=0;v.left=0;v.total=0;v.combo=0;v.lastClean=0;v.target=nil;v.robot=nil;v.marked=nil;v.boss=nil;v.bossInfo=nil
  s.remaining={}
  for i,d in ipairs(v.world.dirt) do s.remaining[i]=d.hp;if d.max>0 and d.position~=origin then v.total+=1 end;if d.hp>0 then v.left+=1 end end
  if v.stats.bot>0 then v.robot=World.robot(v.world.root,v.world.spawn-Vector3.new(0,4.5,0)) end
@@ -160,18 +161,78 @@ local function hitBoss(p,v,amount)
  if not v.boss or v.state.completed then return end
  local s=v.state;s.bossHp=math.max(0,s.bossHp-amount)
  if s.bossHp<=0 then
+  if v.bossAttack then for _,zone in ipairs(v.bossAttack.parts) do zone:Destroy() end;v.bossAttack=nil end
   v.boss.model:Destroy();v.boss.ring:Destroy();v.boss=nil;s.bossWins+=1;s.tokens+=3;s.cash+=v.bossInfo.reward
   notify(p,"bossWin",v.bossInfo.reward);finish(p,v)
  end
 end
 local function clean(p,v,d,index,amount,t)
  if not d or d.hp<=0 or v.state.completed then return end
- d.hp=math.max(0,d.hp-amount*(d.stubborn and .65 or 1)*v.modifier.power);v.state.remaining[index]=d.hp
+ local s=v.state
+ local power=Economy.mastery(s.bossWins)*(s.perk==1 and 1.35 or 1)
+ if s.perk==5 and rng:NextNumber()<.2 then power=power*3 end
+ d.hp=math.max(0,d.hp-amount*power*(d.stubborn and .65 or 1)*(d.armored and .56 or 1)*v.modifier.power);v.state.remaining[index]=d.hp
  if d.hp>0 then World.progress(d);return end
  World.clean(d);v.left-=1;v.combo=t-v.lastClean<3.2 and v.combo+1 or 1;v.lastClean=t
- local s=v.state;local gain=math.ceil(v.house.pay*v.stats.pay*v.modifier.pay*(1+math.min(1,(v.combo-1)*.04))*(d.rare and 4 or d.stubborn and 1.5 or 1));s.cash+=gain;s.cleaned+=1;s.charge=math.min(100,s.charge+(d.rare and 25 or 14));s.bestCombo=math.max(s.bestCombo,v.combo);notify(p,d.rare and "gold" or "coin",gain,d.position)
+ local gain=math.ceil(v.house.pay*(s.perk==2 and 1.45 or 1)*(d.armored and 1.8 or 1)*v.stats.pay*v.modifier.pay*(1+math.min(1,(v.combo-1)*.04))*(d.rare and 4 or d.stubborn and 1.5 or 1));s.cash+=gain;s.cleaned+=1;s.charge=math.min(100,s.charge+(s.perk==3 and 2 or 1)*(d.rare and 25 or 14));s.bestCombo=math.max(s.bestCombo,v.combo);notify(p,d.rare and "gold" or "coin",gain,d.position)
  if not s.contractPaid and v.total-v.left>=v.contract.target then s.contractPaid=true;s.cash+=v.contract.reward;notify(p,"contract",v.contract.reward) end
  if v.left==0 then if Economy.milestone(s.level) then startBoss(p,v) else finish(p,v) end end
+end
+-- Warning footprints are fixed at cast time. Use the same coordinates for hit tests.
+local function cast(p,v,root,t)
+ local boss=v.boss
+ v.turn=v.turn+1
+ local rage=v.state.bossHp<=v.bossInfo.hp*.5
+ local kind,delay,cooldown=Economy.attack(v.state.level,v.turn,rage)
+ local center=boss.position
+ local offset=root.Position-center
+ local aim=Vector3.new(offset.X,0,offset.Z)
+ if aim.Magnitude<.1 then aim=Vector3.new(0,0,1) end
+ local cf=CFrame.lookAt(center,center+aim)
+ if kind=="mark" then cf=CFrame.new(center+Vector3.new(offset.X,0,offset.Z)) end
+ local radius=kind=="mark" and 7 or v.bossInfo.radius
+ local lane=kind=="lane" or kind=="cross"
+ local width=rage and 4.5 or 3.5
+ local length=math.min(v.world.width,v.world.depth)*.48
+ local attack={cf=cf,lane=lane,cross=kind=="cross",radius=radius,width=width,length=length,
+  impact=t+delay,cooldown=cooldown,parts={},kind=kind}
+ v.bossAttack=attack
+ for i=1,(attack.cross and 2 or 1) do
+  local zone=boss.ring:Clone()
+  zone.Name="Danger"
+  zone.Shape=lane and Enum.PartType.Block or Enum.PartType.Cylinder
+  zone.Size=lane and Vector3.new(width*2,.13,length*2) or Vector3.new(.13,radius*2,radius*2)
+  zone.CFrame=cf*CFrame.new(0,.24,0)*(lane and CFrame.Angles(0,(i-1)*math.pi/2,0) or CFrame.Angles(0,0,math.pi/2))
+  zone.Transparency=.52
+  zone.Color=Color3.fromRGB(255,114,54)
+  zone.Parent=v.world.root
+  TweenService:Create(zone,TweenInfo.new(delay),{Transparency=.18,Color=Color3.fromRGB(255,46,78)}):Play()
+  table.insert(attack.parts,zone)
+ end
+ notify(p,"bossWarn",0)
+end
+local function resolve(p,v,root,t)
+ local a=v.bossAttack
+ local q=a.cf:PointToObjectSpace(root.Position)
+ local hit
+ if a.lane then
+  hit=(math.abs(q.X)<=a.width and math.abs(q.Z)<=a.length) or
+   (a.cross and math.abs(q.Z)<=a.width and math.abs(q.X)<=a.length)
+ else hit=q.X*q.X+q.Z*q.Z<=a.radius*a.radius end
+ for _,zone in ipairs(a.parts) do zone:Destroy() end
+ v.bossAttack=nil
+ v.bossNext=t+a.cooldown
+ if hit then
+  local push=(root.Position-v.boss.position)*Vector3.new(1,0,1)
+  if push.Magnitude<.1 then push=Vector3.new(1,0,0) end
+  root.AssemblyLinearVelocity=push.Unit*38+Vector3.new(0,12,0)
+  v.stunned=t+1.05
+  notify(p,"bossHit",0)
+ else
+  v.state.charge=math.min(100,v.state.charge+40)
+  v.exposed=t+1.8
+  notify(p,"dodge",0)
+ end
 end
 local function step(p,v,dt,t)
  if not v.world or v.closing or v.failed or v.ascending then return end
@@ -185,13 +246,20 @@ local function step(p,v,dt,t)
   if math.abs(delta.X)>v.world.width/2+2 or math.abs(delta.Z)>v.world.depth/2+2 or delta.Y< -8 or delta.Y>30 then teleport(p,v)
   elseif v.boss then
    local boss=v.boss;local dist=(Vector3.new(root.Position.X,0,root.Position.Z)-Vector3.new(boss.position.X,0,boss.position.Z)).Magnitude
-   if dist<=math.min(v.bossInfo.radius+1,math.max(7,v.stats.range)) and (v.auto or t<v.manualUntil) then hitBoss(p,v,v.stats.power*Economy.weaponPower(s)*dt) end
-   if v.boss then
-    if not v.bossAttack and t>=v.bossNext then v.bossAttack=t+v.bossInfo.windup;boss.ring.Transparency=.48;boss.body.Material=Enum.Material.Neon;notify(p,"bossWarn",0)
-    elseif v.bossAttack and t>=v.bossAttack then boss.ring.Transparency=1;boss.body.Material=Enum.Material.SmoothPlastic;v.bossAttack=nil;v.bossNext=t+v.bossInfo.cooldown;if dist<v.bossInfo.radius then local push=Vector3.new(root.Position.X-boss.position.X,0,root.Position.Z-boss.position.Z);if push.Magnitude<.1 then push=Vector3.new(1,0,0) end;root.AssemblyLinearVelocity=push.Unit*38+Vector3.new(0,12,0);notify(p,"bossHit",0) end end
+   if v.bossAttack then
+    if t>=v.bossAttack.impact then resolve(p,v,root,t) end
+   elseif t>=v.bossNext then cast(p,v,root,t) end
+   if dist<=math.min(v.bossInfo.radius+1,math.max(7,v.stats.range+(s.perk==4 and 4 or 0))) and t>=v.stunned and (v.auto or t<v.manualUntil) then
+    v.targetPosition=boss.position+Vector3.new(0,2.8,0)
+    local power=v.stats.power*Economy.weaponPower(s)*Economy.mastery(s.bossWins)*(s.perk==1 and 1.35 or 1)
+    if s.perk==5 and rng:NextNumber()<.2 then power=power*3 end
+    local limit=v.bossInfo.hp/(13+math.min(10,s.level*.15))
+    local damage=math.min(limit,power)*dt*(t<v.exposed and 1.8 or 1)
+    s.charge=math.min(100,s.charge+dt*(s.perk==3 and 22 or 11))
+    hitBoss(p,v,damage)
    end
   elseif not s.completed then
-   local d,i=nearest(v,root.Position,v.stats.range);if d then v.target=d.hp/d.max;v.targetPosition=d.position;if v.auto or t<v.manualUntil then clean(p,v,d,i,v.stats.power*Economy.weaponPower(s)*dt,t) end end
+   local d,i=nearest(v,root.Position,v.stats.range+(s.perk==4 and 4 or 0));if d then v.target=d.hp/d.max;v.targetPosition=d.position;if v.auto or t<v.manualUntil then clean(p,v,d,i,v.stats.power*Economy.weaponPower(s)*dt,t) end end
   end
  end
  if v.stats.bot>0 and not s.completed then
@@ -205,14 +273,14 @@ local function step(p,v,dt,t)
 end
 ascend=function(p,v)
  if not v or v.closing or v.failed or v.ascending or not v.state.completed then return end
- v.ascending=true;local s=v.state;local oldLevel=s.level;local oldRemaining=s.remaining;local oldContract=s.contractPaid;local oldBossHp=s.bossHp
+ v.ascending=true;local s=v.state;local oldPerk=s.perk;s.perk=nil;local oldLevel=s.level;local oldRemaining=s.remaining;local oldContract=s.contractPaid;local oldBossHp=s.bossHp
  local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
  if root then root.Anchored=true end
  notify(p,"ascend",oldLevel+1)
  s.level+=1;s.remaining=nil;s.completed=false;s.contractPaid=false;s.bossHp=nil
  local ok,err=pcall(build,p,v,true)
  if not ok then
-  warn("Floor transition failed",err);s.level=oldLevel;s.remaining=oldRemaining;s.completed=true;s.contractPaid=oldContract;s.bossHp=oldBossHp;v.failed=true
+  warn("Floor transition failed",err);s.perk=oldPerk;s.level=oldLevel;s.remaining=oldRemaining;s.completed=true;s.contractPaid=oldContract;s.bossHp=oldBossHp;v.failed=true
   if root then root.Anchored=false end;v.ascending=false;status.Value="Floor generation error: "..tostring(err);return
  end
  if root and root.Parent and oldLevel%Economy.SectorFloors~=0 then
@@ -227,6 +295,16 @@ end
 local function joined(p)
  local ok,v,err=pcall(Data.load,p);if not ok then status.Value='Save load error: '..tostring(v);warn(status.Value);return end;if not v then if p.Parent then p:Kick(err) end;return end
  if not p.Parent then Data.save(v,true);return end
+ -- Studio-only preview never touches a persistent profile.
+ local preview=ServerStorage:GetAttribute("CleanPreviewFloor")
+ if v.studio and game:GetService("RunService"):IsStudio() and type(preview)=="number" and preview>=1 and preview<=250 then
+  local s=v.state
+  s.level=math.floor(preview);s.tokens=40;s.cash=5000;s.charge=100
+  s.levels.power=math.ceil(s.level*.7);s.levels.sweep=math.ceil(s.level*.6)
+  if Economy.milestone(s.level) and ServerStorage:GetAttribute("CleanPreviewBoss")==true then
+   s.remaining=table.create(Economy.house(s.level).count,0)
+  end
+ end
  local leaderboard=Instance.new("Folder");leaderboard.Name="leaderstats";leaderboard.Parent=p
  v.floorStat=Instance.new("IntValue");v.floorStat.Name="Floor";v.floorStat.Value=v.state.level;v.floorStat.Parent=leaderboard
  v.cashStat=Instance.new("NumberValue");v.cashStat.Name="Cash";v.cashStat.Value=math.floor(v.state.cash);v.cashStat.Parent=leaderboard
@@ -249,7 +327,10 @@ action.OnServerEvent:Connect(function(p,kind,key)
  local t=os.clock();if t-v.lastAction<.075 then return end;v.lastAction=t
  if kind=="ready" then send(p,v);return end
  if v.ascending then return end
- if kind=="auto" then v.auto=not v.auto
+ if kind=="perk" and not v.state.perk and not v.state.completed then
+  local a,b=Economy.offer(v.state.level)
+  if key==a or key==b then v.state.perk=key;notify(p,"perk",0) end
+ elseif kind=="auto" then v.auto=not v.auto
  elseif kind=="clean" then v.manualUntil=t+.45
  elseif kind=="buy" and type(key)=="string" then
   if Economy.purchase(v.state,key,now()) then v.stats=Economy.stats(v.state.levels);v.upgradeDirty=true;local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid");if hum then hum.WalkSpeed=v.stats.speed end;styleEquipment(p,v);notify(p,"upgrade",0) end
@@ -265,7 +346,8 @@ action.OnServerEvent:Connect(function(p,kind,key)
  elseif kind=="sweep" and v.state.charge>=100 and not v.state.completed then
   local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart");local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid");if not root or not hum or hum.Health<=0 then return end
   local delta=root.Position-v.world.origin;if math.abs(delta.X)>v.world.width/2 or math.abs(delta.Z)>v.world.depth/2 or delta.Y<0 or delta.Y>15 then return end
-  if v.boss then local distance=(Vector3.new(root.Position.X,0,root.Position.Z)-Vector3.new(v.boss.position.X,0,v.boss.position.Z)).Magnitude;if distance<=v.stats.sweepRadius then v.state.charge=0;World.sweep(v.world.root,Vector3.new(root.Position.X,v.world.origin.Y,root.Position.Z),v.stats.sweepRadius);hitBoss(p,v,v.stats.sweep*Economy.weaponPower(v.state)*2);send(p,v) end;return end
+  if v.boss and t<v.stunned then return end
+  if v.boss then local distance=(Vector3.new(root.Position.X,0,root.Position.Z)-Vector3.new(v.boss.position.X,0,v.boss.position.Z)).Magnitude;if distance<=v.stats.sweepRadius then v.state.charge=0;World.sweep(v.world.root,Vector3.new(root.Position.X,v.world.origin.Y,root.Position.Z),v.stats.sweepRadius);notify(p,"sweep",0);hitBoss(p,v,math.min(v.bossInfo.hp*.22,v.stats.sweep*Economy.weaponPower(v.state)*2*Economy.mastery(v.state.bossWins)));send(p,v) end;return end
   local found=false;for _,d in ipairs(v.world.dirt) do if d.hp>0 and (Vector3.new(d.position.X-root.Position.X,0,d.position.Z-root.Position.Z)).Magnitude<=v.stats.sweepRadius then found=true;break end end
   if not found then return end
   v.state.charge=0;World.sweep(v.world.root,Vector3.new(root.Position.X,v.world.origin.Y,root.Position.Z),v.stats.sweepRadius);notify(p,"sweep",0)

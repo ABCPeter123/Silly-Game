@@ -25,7 +25,7 @@ Economy.Upgrades = {
 }
 function Economy.house(level)
  local l=math.max(1,math.floor(level));local tier=math.floor((l-1)/#Economy.Themes);local t=Economy.Themes[(l-1)%#Economy.Themes+1];local scale=1+(l-1)*.10
- return {level=l,tier=tier,name=t[1]..(tier>0 and " - "..(tier+1) or ""),kind=t[2],color=t[3],accent=t[4],count=math.min(108,24+math.floor((l-1)*3.2)),hp=scale^1.65,pay=math.ceil(8*scale^2.25),bonus=math.ceil(80*scale^2.65),width=24+math.min(8,math.floor((l-1)/5)*2),depth=18+math.min(6,math.floor((l-1)/7)*2),seed=(l%2147483647)*7919%2147483647}
+ return {level=l,tier=tier,name=t[1]..(tier>0 and " - "..(tier+1) or ""),kind=t[2],color=t[3],accent=t[4],count=math.min(108,24+math.floor((l-1)*3.2)),hp=scale^1.85,pay=math.ceil(8*scale^2.25),bonus=math.ceil(80*scale^2.65),width=24+math.min(8,math.floor((l-1)/5)*2),depth=18+math.min(6,math.floor((l-1)/7)*2),seed=(l%2147483647)*7919%2147483647}
 end
 Economy.Weapons={
  {id="mop",name="Classic Mop",rarity="Starter",power=1,color=0x57ceb4,weight=0},
@@ -51,7 +51,29 @@ function Economy.roll(s,value)
 end
 function Economy.boss(level)
  local names={"Dust Titan","Slime Overlord","Rust Golem","Neon Wraith","Cosmic Grime"}
- local n=math.floor(level/5);return {name=names[(n-1)%#names+1],hp=math.ceil(30*(1+(level-1)*.10)^1.65),reward=math.ceil(140*(1+(level-1)*.10)^2.25),color=({0xa87b62,0x72cf9c,0xd99970,0xa697ef,0x72bce8})[(n-1)%5+1],radius=({9,11,8,13,10})[(n-1)%5+1],windup=({1.1,1.45,.9,1.6,1.2})[(n-1)%5+1],cooldown=({3.4,3.8,2.6,4.1,3.0})[(n-1)%5+1]}
+ local n=math.floor(level/5);return {name=names[(n-1)%#names+1],hp=math.ceil(38*(1+(level-1)*.10)^1.95),reward=math.ceil(140*(1+(level-1)*.10)^2.25),color=({0xa87b62,0x72cf9c,0xd99970,0xa697ef,0x72bce8})[(n-1)%5+1],radius=({9,11,8,13,10})[(n-1)%5+1],windup=({1.1,1.45,.9,1.6,1.2})[(n-1)%5+1],cooldown=({3.4,3.8,2.6,4.1,3.0})[(n-1)%5+1]}
+end
+-- Repeatable draft. Reconnecting restores the same pair and locked choice.
+Economy.perks = {"Jet +35% power","Mint +45% cash","Surge 2x charge","Wide +4 reach","Spark 20% crit"}
+function Economy.offer(level)
+ local a=(level*7+math.floor(level/3))%5+1
+ local b=(a+(level*3+math.floor(level/5))%4)%5+1
+ return a,b
+end
+function Economy.mastery(wins)
+ return 1+.08*math.sqrt(wins)
+end
+function Economy.armor(level)
+ return math.min(.52,.018*math.max(0,level-2))
+end
+function Economy.attack(level,turn,rage)
+ local tier=math.floor(level/5)
+ local pattern=({"blast","mark","lane","cross","mark"})[(tier-1)%5+1]
+ if turn%2==0 then pattern=rage and "cross" or (pattern=="blast" and "mark" or "blast") end
+ if rage and turn%3==0 then pattern="lane" end
+ local info=Economy.boss(level)
+ local speed=math.min(.25,.015*(tier-1))+(rage and .12 or 0)
+ return pattern,math.max(1.05,info.windup+.32-speed),math.max(1.45,info.cooldown*(1-speed))
 end
 function Economy.fresh(now)
  return {version=1,cash=0,cleaned=0,jobs=0,level=1,levels={power=0,speed=0,range=0,pay=0,bot=0,business=0,sweep=0},updatedAt=now,passiveEarned=0,charge=0,contractPaid=false,bestCombo=0,tokens=0,inventory={mop=1},equipped="mop",bossHp=nil,bossWins=0}
@@ -85,6 +107,8 @@ function Economy.normalize(raw,now)
  s.tokens=math.floor(num(raw.tokens,0,0));s.bossWins=math.floor(num(raw.bossWins,0,0))
  if type(raw.inventory)=="table" then for _,w in ipairs(Economy.Weapons) do local n=math.floor(num(raw.inventory[w.id],0,0));if n>0 then s.inventory[w.id]=n end end end
  if type(raw.equipped)=="string" and s.inventory[raw.equipped] then s.equipped=raw.equipped end
+ local a,b=Economy.offer(s.level)
+ if raw.perk==a or raw.perk==b then s.perk=raw.perk end
  if type(raw.bossHp)=="number" then s.bossHp=num(raw.bossHp,0,0) end
  return s
 end

@@ -74,7 +74,7 @@ Economy.Upgrades = {
 }
 function Economy.house(level)
  local l=math.max(1,math.floor(level));local tier=math.floor((l-1)/#Economy.Themes);local t=Economy.Themes[(l-1)%#Economy.Themes+1];local scale=1+(l-1)*.10
- return {level=l,tier=tier,name=t[1]..(tier>0 and " - "..(tier+1) or ""),kind=t[2],color=t[3],accent=t[4],count=math.min(108,24+math.floor((l-1)*3.2)),hp=scale^1.65,pay=math.ceil(8*scale^2.25),bonus=math.ceil(80*scale^2.65),width=24+math.min(8,math.floor((l-1)/5)*2),depth=18+math.min(6,math.floor((l-1)/7)*2),seed=(l%2147483647)*7919%2147483647}
+ return {level=l,tier=tier,name=t[1]..(tier>0 and " - "..(tier+1) or ""),kind=t[2],color=t[3],accent=t[4],count=math.min(108,24+math.floor((l-1)*3.2)),hp=scale^1.85,pay=math.ceil(8*scale^2.25),bonus=math.ceil(80*scale^2.65),width=24+math.min(8,math.floor((l-1)/5)*2),depth=18+math.min(6,math.floor((l-1)/7)*2),seed=(l%2147483647)*7919%2147483647}
 end
 Economy.Weapons={
  {id="mop",name="Classic Mop",rarity="Starter",power=1,color=0x57ceb4,weight=0},
@@ -100,7 +100,29 @@ function Economy.roll(s,value)
 end
 function Economy.boss(level)
  local names={"Dust Titan","Slime Overlord","Rust Golem","Neon Wraith","Cosmic Grime"}
- local n=math.floor(level/5);return {name=names[(n-1)%#names+1],hp=math.ceil(30*(1+(level-1)*.10)^1.65),reward=math.ceil(140*(1+(level-1)*.10)^2.25),color=({0xa87b62,0x72cf9c,0xd99970,0xa697ef,0x72bce8})[(n-1)%5+1],radius=({9,11,8,13,10})[(n-1)%5+1],windup=({1.1,1.45,.9,1.6,1.2})[(n-1)%5+1],cooldown=({3.4,3.8,2.6,4.1,3.0})[(n-1)%5+1]}
+ local n=math.floor(level/5);return {name=names[(n-1)%#names+1],hp=math.ceil(38*(1+(level-1)*.10)^1.95),reward=math.ceil(140*(1+(level-1)*.10)^2.25),color=({0xa87b62,0x72cf9c,0xd99970,0xa697ef,0x72bce8})[(n-1)%5+1],radius=({9,11,8,13,10})[(n-1)%5+1],windup=({1.1,1.45,.9,1.6,1.2})[(n-1)%5+1],cooldown=({3.4,3.8,2.6,4.1,3.0})[(n-1)%5+1]}
+end
+-- Repeatable draft. Reconnecting restores the same pair and locked choice.
+Economy.perks = {"Jet +35% power","Mint +45% cash","Surge 2x charge","Wide +4 reach","Spark 20% crit"}
+function Economy.offer(level)
+ local a=(level*7+math.floor(level/3))%5+1
+ local b=(a+(level*3+math.floor(level/5))%4)%5+1
+ return a,b
+end
+function Economy.mastery(wins)
+ return 1+.08*math.sqrt(wins)
+end
+function Economy.armor(level)
+ return math.min(.52,.018*math.max(0,level-2))
+end
+function Economy.attack(level,turn,rage)
+ local tier=math.floor(level/5)
+ local pattern=({"blast","mark","lane","cross","mark"})[(tier-1)%5+1]
+ if turn%2==0 then pattern=rage and "cross" or (pattern=="blast" and "mark" or "blast") end
+ if rage and turn%3==0 then pattern="lane" end
+ local info=Economy.boss(level)
+ local speed=math.min(.25,.015*(tier-1))+(rage and .12 or 0)
+ return pattern,math.max(1.05,info.windup+.32-speed),math.max(1.45,info.cooldown*(1-speed))
 end
 function Economy.fresh(now)
  return {version=1,cash=0,cleaned=0,jobs=0,level=1,levels={power=0,speed=0,range=0,pay=0,bot=0,business=0,sweep=0},updatedAt=now,passiveEarned=0,charge=0,contractPaid=false,bestCombo=0,tokens=0,inventory={mop=1},equipped="mop",bossHp=nil,bossWins=0}
@@ -134,6 +156,8 @@ function Economy.normalize(raw,now)
  s.tokens=math.floor(num(raw.tokens,0,0));s.bossWins=math.floor(num(raw.bossWins,0,0))
  if type(raw.inventory)=="table" then for _,w in ipairs(Economy.Weapons) do local n=math.floor(num(raw.inventory[w.id],0,0));if n>0 then s.inventory[w.id]=n end end end
  if type(raw.equipped)=="string" and s.inventory[raw.equipped] then s.equipped=raw.equipped end
+ local a,b=Economy.offer(s.level)
+ if raw.perk==a or raw.perk==b then s.perk=raw.perk end
  if type(raw.bossHp)=="number" then s.bossHp=num(raw.bossHp,0,0) end
  return s
 end
@@ -196,6 +220,7 @@ return Data
 ]])
 add(server,"ModuleScript","World",[[local TweenService=game:GetService("TweenService")
 local Debris=game:GetService("Debris")
+local Economy=require(game:GetService("ReplicatedStorage"):WaitForChild("CleanShared"):WaitForChild("Economy"))
 local World={}
 
 local SCALE=3
@@ -372,11 +397,12 @@ function World.build(parent,origin,h,remaining,archive)
  for i=-1,1 do
   local x=i*W/3
   part(root,"WallTrim",origin+Vector3.new(x,6.65,-D/2+.3),Vector3.new(W/3-.3,.26,.55),0xf8e9d0,nil,nil,false)
-  part(root,"WallSconce",origin+Vector3.new(x+W/8,4.75,-D/2+.65),Vector3.new(.7,1.6,.45),0xffe7ae,nil,Enum.Material.Neon,false)
+  part(root,"WallSconce",origin+Vector3.new(x+W/10,4.75,-D/2+.65),Vector3.new(.7,1.6,.45),0xffe7ae,nil,Enum.Material.Neon,false)
  end
  for _,z in ipairs({-D*.19,D*.19}) do
   part(root,"RugBorder",origin+Vector3.new(0,.06,z),Vector3.new(12,.04,.15),0xf5e7cc,nil,nil,false)
  end
+ local armorRng=Random.new(h.seed+517)
  local points={};for i=1,h.count do
   local x,z,found;for _=1,1000 do x=rng:NextNumber(-w/2+1,w/2-1);z=rng:NextNumber(-d/2+1,d/2-1);found=not blocked(x,z,.65);if found then for _,p in ipairs(points) do if (x-p[1])^2+(z-p[2])^2<.72^2 then found=false;break end end end;if found then break end end
   local hp=h.hp*rng:NextNumber(.75,1.25);local kind=rng:NextInteger(1,4)
@@ -399,9 +425,20 @@ function World.build(parent,origin,h,remaining,archive)
    elseif kind==4 then
     part(model,"BagTie",mesh.Position+Vector3.new(0,.58,0),Vector3.new(.3,.3,.3),0x344356,nil,nil,false)
    end
+   local armored=not rare and not stubborn and armorRng:NextNumber()<Economy.armor(h.level)
+   if armored then
+    stain.Color=color(0xf25c49)
+    mesh.Material=Enum.Material.DiamondPlate
+    mesh.Color=color(0x455572)
+    local band=part(model,"Armor",position+Vector3.new(0,.62,0),Vector3.new(.18,1.55,1.55),0xff8654,Enum.PartType.Cylinder,Enum.Material.Neon,false)
+    band.CFrame*=CFrame.Angles(0,0,math.pi/2)
+   elseif not rare then
+    stain.Color=color(stubborn and 0x6e4497 or ({0xa36c42,0x468fac,0xcb9869,0x53546b})[kind])
+   end
+   stain.Transparency=.22
    model:SetAttribute("Gold",rare)
    if left<=0 then model:Destroy() end
-   dirt[i]={hp=left,max=hp,position=position,model=left>0 and model or nil,mesh=mesh,rare=rare,stubborn=stubborn,baseSize=mesh.Size,lastVisual=left/hp}
+   dirt[i]={hp=left,max=hp,position=position,model=left>0 and model or nil,mesh=mesh,rare=rare,stubborn=stubborn,armored=armored,baseSize=mesh.Size,lastVisual=left/hp}
   else dirt[i]={hp=0,max=hp,position=origin} end
  end
  local sx,sz=0,d/2-1.7;for _=1,150 do if not blocked(sx,sz,.75) then break end;sx=rng:NextNumber(-w/2+1,w/2-1);sz=rng:NextNumber(-d/2+1,d/2-1) end
@@ -440,9 +477,43 @@ function World.boss(parent,position,info)
   detail("Eye",Vector3.new(a*1.05,.8,-2.25),Vector3.new(.8,.8,.45),0xffe299,Enum.PartType.Ball,Enum.Material.Neon)
   detail("Boot",Vector3.new(a*1.65,-2.8,0),Vector3.new(2,1.1,2.7),0x38495f)
  end
- detail("Brow",Vector3.new(0,1.55,-2.1),Vector3.new(3,.35,.5),0x35445d)
+ 
  detail("Mouth",Vector3.new(0,-.8,-2.45),Vector3.new(1.7,.28,.18),0x35445d)
  detail("Crown",Vector3.new(0,3.3,0),Vector3.new(2.4,.65,2.4),0xffd877,nil,Enum.Material.Metal)
+ local V=Vector3.new
+ local metal,glow,orb=Enum.Material.Metal,Enum.Material.Neon,Enum.PartType.Ball
+ local ink,gold=0x23233e,0xffb844
+ local function jewel(pos,size,c)
+  return detail("Gem",pos,V(size,size,size),c,orb,glow)
+ end
+ for _,a in ipairs({-1,1}) do
+  detail("Glove",V(a*3.6,-1,-.5),V(2.7,2.5,2.8),ink,orb,metal)
+  detail("Cuff",V(a*3.45,.05,-.35),V(2.6,.48,2.6),gold,nil,metal)
+  detail("Mask",V(a*1,.68,-2.19),V(2.1,1.68,.55),ink,orb)
+  detail("Iris",V(a*.96,.66,-2.46),V(.42,.8,.24),0xfff5ac,orb,glow)
+  local piece=detail("Brow",V(a,1.22,-2.59),V(1.85,.36,.25),ink);piece.CFrame*=CFrame.Angles(0,0,a*.3)
+  detail("Fang",V(a*.58,-1,-2.45),V(.32,.48,.21),0xffffeb)
+  if info.name=="Dust Titan" then
+   for j=1,4 do detail("Mane",V(a*(1+j*.55),2.5-j*.38,.12),V(2,2,2),0xe2b27d,orb) end
+  elseif info.name=="Slime Overlord" then
+   for j=1,3 do jewel(V(a*(1.6+j*.43),2.1+j*.52,0),1.18-j*.24,0x9fff76) end
+   detail("Drip",V(a*1.95,-1.65,-1.12),V(.72,2.7,.8),0x77e794,orb)
+  elseif info.name=="Rust Golem" then
+   detail("Pauldron",V(a*3.1,1,0),V(2.8,2.2,3.3),0x913f34,nil,metal)
+   for j=-1,1 do jewel(V(a*3.1+j*.75,1,-1.68),.32,0xff9c35) end
+  elseif info.name=="Neon Wraith" then
+   for j=1,3 do
+    local piece=detail("Fin",V(a*(2+j),2.5-j*.7,1),V(.45,4,1),j==2 and 0x67ffff or 0xde79ff,nil,glow);piece.CFrame*=CFrame.Angles(0,0,-a*.58)
+   end
+  else
+   for j=1,5 do jewel(V(a*(2.5+j*.57),1+j*.26,math.sin(j)*2),j==4 and 1.2 or .43, j==4 and gold or 0x90f5ff) end
+  end
+ end
+ for j=-1,1 do
+  detail("Crest",V(j,3.94,0),V(.43,1.4-math.abs(j)*.4,.5),gold,nil,metal)
+  jewel(V(j,4.64-math.abs(j)*.2,0),.48,0xfff09c)
+ end
+ jewel(V(0,3.36,-1.18),.61,0xff4764)
  local ring=part(parent,"BossWarning",position+Vector3.new(0,.15,0),Vector3.new(.09,info.radius*2,info.radius*2),0xf19b68,Enum.PartType.Cylinder,Enum.Material.Neon,false);ring.CFrame*=CFrame.Angles(0,0,math.pi/2);ring.Transparency=1
  return {model=model,body=body,ring=ring,position=position}
 end
@@ -615,7 +686,8 @@ local function send(p,v)
   v.upgrades=upgrades;v.upgradeDirty=false
  end
  if v.floorStat then v.floorStat.Value=s.level;v.cashStat.Value=math.floor(s.cash) end
- update:FireClient(p,{cash=s.cash,level=s.level,house=h.name,jobs=s.jobs,cleaned=s.cleaned,left=v.left,total=v.total,done=s.completed==true,rate=Economy.rate(s),auto=v.auto,combo=v.combo,upgrades=v.upgrades,tokens=s.tokens,inventory=s.inventory,equipped=s.equipped,bossHp=v.boss and s.bossHp or nil,bossMax=v.boss and v.bossInfo.hp or nil,bossName=v.boss and v.bossInfo.name or nil,bossWins=s.bossWins,modifier=v.modifier.name,passes=v.passView,origin=v.world.origin,width=v.world.width,depth=v.world.depth,targetPosition=v.targetPosition,nextHouse=Economy.house(s.level+1).name,bonus=math.ceil(h.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1)),target=v.target,studio=v.studio,offline=v.offline,charge=s.charge,bestCombo=s.bestCombo,contract=v.contract,contractPaid=s.contractPaid, milestone=Economy.milestone(s.level),ascending=v.ascending==true,altitude=(s.level-1)*Economy.FloorHeight})
+ update:FireClient(p,{firing=os.clock()<v.manualUntil,perk=s.perk,warning=v.bossAttack and v.bossAttack.kind,exposed=os.clock()<v.exposed,stunned=os.clock()<v.stunned,
+  cash=s.cash,level=s.level,house=h.name,jobs=s.jobs,cleaned=s.cleaned,left=v.left,total=v.total,done=s.completed==true,rate=Economy.rate(s),auto=v.auto,combo=v.combo,upgrades=v.upgrades,tokens=s.tokens,inventory=s.inventory,equipped=s.equipped,bossHp=v.boss and s.bossHp or nil,bossMax=v.boss and v.bossInfo.hp or nil,bossName=v.boss and v.bossInfo.name or nil,bossWins=s.bossWins,modifier=v.modifier.name,passes=v.passView,origin=v.world.origin,width=v.world.width,depth=v.world.depth,targetPosition=v.targetPosition,nextHouse=Economy.house(s.level+1).name,bonus=math.ceil(h.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1)),target=v.target,studio=v.studio,offline=v.offline,charge=s.charge,bestCombo=s.bestCombo,contract=v.contract,contractPaid=s.contractPaid, milestone=Economy.milestone(s.level),ascending=v.ascending==true,altitude=(s.level-1)*Economy.FloorHeight})
 end
 local function equipMop(character)
  if character:FindFirstChild('CleaningMop') then return end
@@ -686,7 +758,7 @@ local function build(p,v,ride)
  v.world=World.build(v.tower,origin,v.house,s.remaining)
  Tower.build(v.tower,base,s.level)
  if previous then previous.root:Destroy() end
- v.left=0;v.total=0;v.combo=0;v.lastClean=0;v.target=nil;v.robot=nil;v.marked=nil;v.boss=nil;v.bossInfo=nil
+ v.turn=0;v.bossAttack=nil;v.stunned=0;v.exposed=0;v.left=0;v.total=0;v.combo=0;v.lastClean=0;v.target=nil;v.robot=nil;v.marked=nil;v.boss=nil;v.bossInfo=nil
  s.remaining={}
  for i,d in ipairs(v.world.dirt) do s.remaining[i]=d.hp;if d.max>0 and d.position~=origin then v.total+=1 end;if d.hp>0 then v.left+=1 end end
  if v.stats.bot>0 then v.robot=World.robot(v.world.root,v.world.spawn-Vector3.new(0,4.5,0)) end
@@ -720,18 +792,78 @@ local function hitBoss(p,v,amount)
  if not v.boss or v.state.completed then return end
  local s=v.state;s.bossHp=math.max(0,s.bossHp-amount)
  if s.bossHp<=0 then
+  if v.bossAttack then for _,zone in ipairs(v.bossAttack.parts) do zone:Destroy() end;v.bossAttack=nil end
   v.boss.model:Destroy();v.boss.ring:Destroy();v.boss=nil;s.bossWins+=1;s.tokens+=3;s.cash+=v.bossInfo.reward
   notify(p,"bossWin",v.bossInfo.reward);finish(p,v)
  end
 end
 local function clean(p,v,d,index,amount,t)
  if not d or d.hp<=0 or v.state.completed then return end
- d.hp=math.max(0,d.hp-amount*(d.stubborn and .65 or 1)*v.modifier.power);v.state.remaining[index]=d.hp
+ local s=v.state
+ local power=Economy.mastery(s.bossWins)*(s.perk==1 and 1.35 or 1)
+ if s.perk==5 and rng:NextNumber()<.2 then power=power*3 end
+ d.hp=math.max(0,d.hp-amount*power*(d.stubborn and .65 or 1)*(d.armored and .56 or 1)*v.modifier.power);v.state.remaining[index]=d.hp
  if d.hp>0 then World.progress(d);return end
  World.clean(d);v.left-=1;v.combo=t-v.lastClean<3.2 and v.combo+1 or 1;v.lastClean=t
- local s=v.state;local gain=math.ceil(v.house.pay*v.stats.pay*v.modifier.pay*(1+math.min(1,(v.combo-1)*.04))*(d.rare and 4 or d.stubborn and 1.5 or 1));s.cash+=gain;s.cleaned+=1;s.charge=math.min(100,s.charge+(d.rare and 25 or 14));s.bestCombo=math.max(s.bestCombo,v.combo);notify(p,d.rare and "gold" or "coin",gain,d.position)
+ local gain=math.ceil(v.house.pay*(s.perk==2 and 1.45 or 1)*(d.armored and 1.8 or 1)*v.stats.pay*v.modifier.pay*(1+math.min(1,(v.combo-1)*.04))*(d.rare and 4 or d.stubborn and 1.5 or 1));s.cash+=gain;s.cleaned+=1;s.charge=math.min(100,s.charge+(s.perk==3 and 2 or 1)*(d.rare and 25 or 14));s.bestCombo=math.max(s.bestCombo,v.combo);notify(p,d.rare and "gold" or "coin",gain,d.position)
  if not s.contractPaid and v.total-v.left>=v.contract.target then s.contractPaid=true;s.cash+=v.contract.reward;notify(p,"contract",v.contract.reward) end
  if v.left==0 then if Economy.milestone(s.level) then startBoss(p,v) else finish(p,v) end end
+end
+-- Warning footprints are fixed at cast time. Use the same coordinates for hit tests.
+local function cast(p,v,root,t)
+ local boss=v.boss
+ v.turn=v.turn+1
+ local rage=v.state.bossHp<=v.bossInfo.hp*.5
+ local kind,delay,cooldown=Economy.attack(v.state.level,v.turn,rage)
+ local center=boss.position
+ local offset=root.Position-center
+ local aim=Vector3.new(offset.X,0,offset.Z)
+ if aim.Magnitude<.1 then aim=Vector3.new(0,0,1) end
+ local cf=CFrame.lookAt(center,center+aim)
+ if kind=="mark" then cf=CFrame.new(center+Vector3.new(offset.X,0,offset.Z)) end
+ local radius=kind=="mark" and 7 or v.bossInfo.radius
+ local lane=kind=="lane" or kind=="cross"
+ local width=rage and 4.5 or 3.5
+ local length=math.min(v.world.width,v.world.depth)*.48
+ local attack={cf=cf,lane=lane,cross=kind=="cross",radius=radius,width=width,length=length,
+  impact=t+delay,cooldown=cooldown,parts={},kind=kind}
+ v.bossAttack=attack
+ for i=1,(attack.cross and 2 or 1) do
+  local zone=boss.ring:Clone()
+  zone.Name="Danger"
+  zone.Shape=lane and Enum.PartType.Block or Enum.PartType.Cylinder
+  zone.Size=lane and Vector3.new(width*2,.13,length*2) or Vector3.new(.13,radius*2,radius*2)
+  zone.CFrame=cf*CFrame.new(0,.24,0)*(lane and CFrame.Angles(0,(i-1)*math.pi/2,0) or CFrame.Angles(0,0,math.pi/2))
+  zone.Transparency=.52
+  zone.Color=Color3.fromRGB(255,114,54)
+  zone.Parent=v.world.root
+  TweenService:Create(zone,TweenInfo.new(delay),{Transparency=.18,Color=Color3.fromRGB(255,46,78)}):Play()
+  table.insert(attack.parts,zone)
+ end
+ notify(p,"bossWarn",0)
+end
+local function resolve(p,v,root,t)
+ local a=v.bossAttack
+ local q=a.cf:PointToObjectSpace(root.Position)
+ local hit
+ if a.lane then
+  hit=(math.abs(q.X)<=a.width and math.abs(q.Z)<=a.length) or
+   (a.cross and math.abs(q.Z)<=a.width and math.abs(q.X)<=a.length)
+ else hit=q.X*q.X+q.Z*q.Z<=a.radius*a.radius end
+ for _,zone in ipairs(a.parts) do zone:Destroy() end
+ v.bossAttack=nil
+ v.bossNext=t+a.cooldown
+ if hit then
+  local push=(root.Position-v.boss.position)*Vector3.new(1,0,1)
+  if push.Magnitude<.1 then push=Vector3.new(1,0,0) end
+  root.AssemblyLinearVelocity=push.Unit*38+Vector3.new(0,12,0)
+  v.stunned=t+1.05
+  notify(p,"bossHit",0)
+ else
+  v.state.charge=math.min(100,v.state.charge+40)
+  v.exposed=t+1.8
+  notify(p,"dodge",0)
+ end
 end
 local function step(p,v,dt,t)
  if not v.world or v.closing or v.failed or v.ascending then return end
@@ -745,13 +877,20 @@ local function step(p,v,dt,t)
   if math.abs(delta.X)>v.world.width/2+2 or math.abs(delta.Z)>v.world.depth/2+2 or delta.Y< -8 or delta.Y>30 then teleport(p,v)
   elseif v.boss then
    local boss=v.boss;local dist=(Vector3.new(root.Position.X,0,root.Position.Z)-Vector3.new(boss.position.X,0,boss.position.Z)).Magnitude
-   if dist<=math.min(v.bossInfo.radius+1,math.max(7,v.stats.range)) and (v.auto or t<v.manualUntil) then hitBoss(p,v,v.stats.power*Economy.weaponPower(s)*dt) end
-   if v.boss then
-    if not v.bossAttack and t>=v.bossNext then v.bossAttack=t+v.bossInfo.windup;boss.ring.Transparency=.48;boss.body.Material=Enum.Material.Neon;notify(p,"bossWarn",0)
-    elseif v.bossAttack and t>=v.bossAttack then boss.ring.Transparency=1;boss.body.Material=Enum.Material.SmoothPlastic;v.bossAttack=nil;v.bossNext=t+v.bossInfo.cooldown;if dist<v.bossInfo.radius then local push=Vector3.new(root.Position.X-boss.position.X,0,root.Position.Z-boss.position.Z);if push.Magnitude<.1 then push=Vector3.new(1,0,0) end;root.AssemblyLinearVelocity=push.Unit*38+Vector3.new(0,12,0);notify(p,"bossHit",0) end end
+   if v.bossAttack then
+    if t>=v.bossAttack.impact then resolve(p,v,root,t) end
+   elseif t>=v.bossNext then cast(p,v,root,t) end
+   if dist<=math.min(v.bossInfo.radius+1,math.max(7,v.stats.range+(s.perk==4 and 4 or 0))) and t>=v.stunned and (v.auto or t<v.manualUntil) then
+    v.targetPosition=boss.position+Vector3.new(0,2.8,0)
+    local power=v.stats.power*Economy.weaponPower(s)*Economy.mastery(s.bossWins)*(s.perk==1 and 1.35 or 1)
+    if s.perk==5 and rng:NextNumber()<.2 then power=power*3 end
+    local limit=v.bossInfo.hp/(13+math.min(10,s.level*.15))
+    local damage=math.min(limit,power)*dt*(t<v.exposed and 1.8 or 1)
+    s.charge=math.min(100,s.charge+dt*(s.perk==3 and 22 or 11))
+    hitBoss(p,v,damage)
    end
   elseif not s.completed then
-   local d,i=nearest(v,root.Position,v.stats.range);if d then v.target=d.hp/d.max;v.targetPosition=d.position;if v.auto or t<v.manualUntil then clean(p,v,d,i,v.stats.power*Economy.weaponPower(s)*dt,t) end end
+   local d,i=nearest(v,root.Position,v.stats.range+(s.perk==4 and 4 or 0));if d then v.target=d.hp/d.max;v.targetPosition=d.position;if v.auto or t<v.manualUntil then clean(p,v,d,i,v.stats.power*Economy.weaponPower(s)*dt,t) end end
   end
  end
  if v.stats.bot>0 and not s.completed then
@@ -765,14 +904,14 @@ local function step(p,v,dt,t)
 end
 ascend=function(p,v)
  if not v or v.closing or v.failed or v.ascending or not v.state.completed then return end
- v.ascending=true;local s=v.state;local oldLevel=s.level;local oldRemaining=s.remaining;local oldContract=s.contractPaid;local oldBossHp=s.bossHp
+ v.ascending=true;local s=v.state;local oldPerk=s.perk;s.perk=nil;local oldLevel=s.level;local oldRemaining=s.remaining;local oldContract=s.contractPaid;local oldBossHp=s.bossHp
  local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
  if root then root.Anchored=true end
  notify(p,"ascend",oldLevel+1)
  s.level+=1;s.remaining=nil;s.completed=false;s.contractPaid=false;s.bossHp=nil
  local ok,err=pcall(build,p,v,true)
  if not ok then
-  warn("Floor transition failed",err);s.level=oldLevel;s.remaining=oldRemaining;s.completed=true;s.contractPaid=oldContract;s.bossHp=oldBossHp;v.failed=true
+  warn("Floor transition failed",err);s.perk=oldPerk;s.level=oldLevel;s.remaining=oldRemaining;s.completed=true;s.contractPaid=oldContract;s.bossHp=oldBossHp;v.failed=true
   if root then root.Anchored=false end;v.ascending=false;status.Value="Floor generation error: "..tostring(err);return
  end
  if root and root.Parent and oldLevel%Economy.SectorFloors~=0 then
@@ -787,6 +926,16 @@ end
 local function joined(p)
  local ok,v,err=pcall(Data.load,p);if not ok then status.Value='Save load error: '..tostring(v);warn(status.Value);return end;if not v then if p.Parent then p:Kick(err) end;return end
  if not p.Parent then Data.save(v,true);return end
+ -- Studio-only preview never touches a persistent profile.
+ local preview=ServerStorage:GetAttribute("CleanPreviewFloor")
+ if v.studio and game:GetService("RunService"):IsStudio() and type(preview)=="number" and preview>=1 and preview<=250 then
+  local s=v.state
+  s.level=math.floor(preview);s.tokens=40;s.cash=5000;s.charge=100
+  s.levels.power=math.ceil(s.level*.7);s.levels.sweep=math.ceil(s.level*.6)
+  if Economy.milestone(s.level) and ServerStorage:GetAttribute("CleanPreviewBoss")==true then
+   s.remaining=table.create(Economy.house(s.level).count,0)
+  end
+ end
  local leaderboard=Instance.new("Folder");leaderboard.Name="leaderstats";leaderboard.Parent=p
  v.floorStat=Instance.new("IntValue");v.floorStat.Name="Floor";v.floorStat.Value=v.state.level;v.floorStat.Parent=leaderboard
  v.cashStat=Instance.new("NumberValue");v.cashStat.Name="Cash";v.cashStat.Value=math.floor(v.state.cash);v.cashStat.Parent=leaderboard
@@ -809,7 +958,10 @@ action.OnServerEvent:Connect(function(p,kind,key)
  local t=os.clock();if t-v.lastAction<.075 then return end;v.lastAction=t
  if kind=="ready" then send(p,v);return end
  if v.ascending then return end
- if kind=="auto" then v.auto=not v.auto
+ if kind=="perk" and not v.state.perk and not v.state.completed then
+  local a,b=Economy.offer(v.state.level)
+  if key==a or key==b then v.state.perk=key;notify(p,"perk",0) end
+ elseif kind=="auto" then v.auto=not v.auto
  elseif kind=="clean" then v.manualUntil=t+.45
  elseif kind=="buy" and type(key)=="string" then
   if Economy.purchase(v.state,key,now()) then v.stats=Economy.stats(v.state.levels);v.upgradeDirty=true;local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid");if hum then hum.WalkSpeed=v.stats.speed end;styleEquipment(p,v);notify(p,"upgrade",0) end
@@ -825,7 +977,8 @@ action.OnServerEvent:Connect(function(p,kind,key)
  elseif kind=="sweep" and v.state.charge>=100 and not v.state.completed then
   local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart");local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid");if not root or not hum or hum.Health<=0 then return end
   local delta=root.Position-v.world.origin;if math.abs(delta.X)>v.world.width/2 or math.abs(delta.Z)>v.world.depth/2 or delta.Y<0 or delta.Y>15 then return end
-  if v.boss then local distance=(Vector3.new(root.Position.X,0,root.Position.Z)-Vector3.new(v.boss.position.X,0,v.boss.position.Z)).Magnitude;if distance<=v.stats.sweepRadius then v.state.charge=0;World.sweep(v.world.root,Vector3.new(root.Position.X,v.world.origin.Y,root.Position.Z),v.stats.sweepRadius);hitBoss(p,v,v.stats.sweep*Economy.weaponPower(v.state)*2);send(p,v) end;return end
+  if v.boss and t<v.stunned then return end
+  if v.boss then local distance=(Vector3.new(root.Position.X,0,root.Position.Z)-Vector3.new(v.boss.position.X,0,v.boss.position.Z)).Magnitude;if distance<=v.stats.sweepRadius then v.state.charge=0;World.sweep(v.world.root,Vector3.new(root.Position.X,v.world.origin.Y,root.Position.Z),v.stats.sweepRadius);notify(p,"sweep",0);hitBoss(p,v,math.min(v.bossInfo.hp*.22,v.stats.sweep*Economy.weaponPower(v.state)*2*Economy.mastery(v.state.bossWins)));send(p,v) end;return end
   local found=false;for _,d in ipairs(v.world.dirt) do if d.hp>0 and (Vector3.new(d.position.X-root.Position.X,0,d.position.Z-root.Position.Z)).Magnitude<=v.stats.sweepRadius then found=true;break end end
   if not found then return end
   v.state.charge=0;World.sweep(v.world.root,Vector3.new(root.Position.X,v.world.origin.Y,root.Position.Z),v.stats.sweepRadius);notify(p,"sweep",0)
@@ -880,7 +1033,11 @@ local function label(parent,text,pos,size,fontSize,c)
  local l=Instance.new("TextLabel");l.BackgroundTransparency=1;l.Position=pos;l.Size=size;l.Text=text;l.Font=Enum.Font.GothamMedium;l.TextColor3=c or ink;l.TextScaled=true;l.TextSize=fontSize;l.TextXAlignment=Enum.TextXAlignment.Left;l.TextTruncate=Enum.TextTruncate.None;l.Parent=parent;local lim=Instance.new("UITextSizeConstraint");lim.MinTextSize=8;lim.MaxTextSize=fontSize;lim.Parent=l;return l
 end
 local function button(parent,text,pos,size,c,fn)
- local b=Instance.new("TextButton");b.Position=pos;b.Size=size;b.BackgroundColor3=c or green;b.TextColor3=ink;b.Text=text;b.Font=Enum.Font.GothamMedium;b.TextScaled=true;b.TextSize=14;b.TextStrokeTransparency=1;b.AutoButtonColor=true;round(b,9);stroke(b);b.Parent=parent;local limit=Instance.new("UITextSizeConstraint");limit.MinTextSize=9;limit.MaxTextSize=15;limit.Parent=b;local pad=Instance.new("UIPadding");pad.PaddingLeft=UDim.new(0,6);pad.PaddingRight=UDim.new(0,6);pad.Parent=b;if fn then b.Activated:Connect(fn) end;return b
+ local b=Instance.new("TextButton");b.Position=pos;b.Size=size;b.BackgroundColor3=c or green;b.TextColor3=ink;b.Text=text;b.Font=Enum.Font.GothamBold;b.TextScaled=true;b.TextSize=14;b.TextStrokeTransparency=1;b.AutoButtonColor=true;round(b,11);stroke(b)
+ local gradient=Instance.new("UIGradient");gradient.Rotation=90;gradient.Color=ColorSequence.new(Color3.new(1,1,1),Color3.fromRGB(214,231,246));gradient.Parent=b
+ local scale=Instance.new("UIScale");scale.Parent=b
+ b.Activated:Connect(function() local base=b:GetAttribute("ButtonScale") or 1;scale.Scale=base*.92;TweenService:Create(scale,TweenInfo.new(.23,Enum.EasingStyle.Back),{Scale=base}):Play() end)
+ b.Parent=parent;local limit=Instance.new("UITextSizeConstraint");limit.MinTextSize=9;limit.MaxTextSize=15;limit.Parent=b;local pad=Instance.new("UIPadding");pad.PaddingLeft=UDim.new(0,6);pad.PaddingRight=UDim.new(0,6);pad.Parent=b;if fn then b.Activated:Connect(fn) end;return b
 end
 local function money(n)
  if n>=1e15 then return string.format("%.2e",n) elseif n>=1e9 then return string.format("%.2fB",n/1e9) elseif n>=1e6 then return string.format("%.2fM",n/1e6) end
@@ -1040,8 +1197,9 @@ end
 local upgradesBtn=button(gui,"UPGRADES [B]",UDim2.fromOffset(12,143),UDim2.fromOffset(154,38),gold,function() shop.Visible=not shop.Visible end)
 local auto=button(gui,"AUTO CLEAN: ON",UDim2.fromOffset(12,189),UDim2.fromOffset(154,35),green,function() action:FireServer("auto") end)
 local muted=false
-local soundBtn=button(gui,"SOUND: ON",UDim2.fromOffset(12,231),UDim2.fromOffset(154,31),paper,function() muted=not muted end)
-soundBtn.Activated:Connect(function() soundBtn.Text=muted and "SOUND: OFF" or "SOUND: ON" end)
+local musicOn=true
+local soundBtn=button(gui,"SOUND: ON",UDim2.fromOffset(12,231),UDim2.fromOffset(154,31),paper,function() if muted then muted=false;musicOn=true elseif musicOn then musicOn=false else muted=true end end)
+soundBtn.Activated:Connect(function() soundBtn.Text=muted and "SOUND: OFF" or musicOn and "SOUND: ON" or "FX ONLY" end)
 local returnBtn=button(gui,"RETURN TO FLOOR",UDim2.fromOffset(12,269),UDim2.fromOffset(154,31),paper,function() action:FireServer("return") end)
 local clean=button(gui,"CLEAN [E]",UDim2.new(.5,-130,1,-62),UDim2.fromOffset(112,42),green,function() action:FireServer("clean") end)
 local sweepBtn=button(gui,"POWER SWEEP 0%",UDim2.new(.5,-8,1,-62),UDim2.fromOffset(145,42),blue,function() action:FireServer("sweep") end)
@@ -1060,10 +1218,280 @@ local welcomeConstraint=Instance.new("UISizeConstraint");welcomeConstraint.MaxSi
 local wl=label(welcome,"WELCOME BACK!",UDim2.fromOffset(12,10),UDim2.new(1,-24,0,28),20);wl.TextXAlignment=Enum.TextXAlignment.Center;wl.ZIndex=9
 local earned=label(welcome,"",UDim2.fromOffset(12,45),UDim2.new(1,-24,0,34),24,Color3.fromRGB(20,155,91));earned.TextXAlignment=Enum.TextXAlignment.Center;earned.ZIndex=9
 local nice=button(welcome,"NICE! (Already credited)",UDim2.fromOffset(12,94),UDim2.new(1,-24,0,40),green,function() welcome.Visible=false end);nice.ZIndex=9
+-- Original step scores. A shared pool bounds polyphony during large sweeps.
+local voices={}
+local voice=0
+local function note(pitch,gain,length,sample)
+ if muted then return end
+ voice=voice%14+1
+ local channel=voices[voice]
+ if not channel then
+  channel={sound=Instance.new("Sound")}
+  channel.sound.Parent=SoundService
+  voices[voice]=channel
+ end
+ if channel.fade then channel.fade:Cancel() end
+ local s=channel.sound
+ s:Stop()
+ s.SoundId="rbxasset://sounds/"..(sample or "electronicpingshort.wav")
+ s.PlaybackSpeed=2^(pitch/12);s.Volume=gain;s:Play()
+ channel.fade=TweenService:Create(s,TweenInfo.new(length,Enum.EasingStyle.Quad),{Volume=0})
+ channel.fade:Play()
+end
+local scores={
+ {0,4,7,12,9,7,4,false,2,5,9,12,11,7,2,false},
+ {7,false,10,12,15,12,false,7,5,8,12,8,5,false,3,5},
+ {12,7,0,4,9,4,0,false,5,9,12,16,14,9,7,false},
+ {0,0,7,false,3,0,10,7,0,0,8,7,5,3,2,-2}
+}
+local lastCoin=0
+local cues={coin={4},gold={7,12,16},contract={0,4,7},equipment={2,7,11,14},
+ complete={0,4,7,12,16},bossStart={-12,-5,-9,0},bossWin={0,7,12,16,19},
+ bossWarn={-5,-5},bossHit={-7,-14},dodge={7,14},perk={4,9},ascend={0,5,9,12},
+ sweep={-7,0,7,12},upgrade={4,7,12}}
 local function play(kind)
  if muted then return end
- local s=Instance.new("Sound");s.SoundId="rbxasset://sounds/electronicpingshort.wav";s.Volume=kind=="coin" and .25 or .45;s.PlaybackSpeed=kind=="upgrade" and .85 or kind=="complete" and 1.4 or kind=="gold" and 1.65 or kind=="contract" and 1.25 or 1.1;s.Parent=SoundService;s:Play();game:GetService("Debris"):AddItem(s,3)
+ if kind=="coin" then
+  if os.clock()-lastCoin<.1 then return end
+  lastCoin=os.clock()
+ end
+ if kind=="sweep" or kind=="bossHit" then note(kind=="sweep" and 6 or -4,.31,.38,"action_jump.mp3") end
+ for i,pitch in ipairs(cues[kind] or {}) do
+  task.delay((i-1)*.09,note,pitch,kind=="coin" and .15 or .29,.35)
+ end
 end
+task.spawn(function()
+ local beat,index=0,0
+ while gui.Parent do
+  local v=currentView
+  if v and not muted and musicOn then
+   local track=v.bossHp and 4 or (v.level-1)%3+1
+   if index~=track then beat=0;index=track end
+   local n=beat%16+1
+   local transpose=({0,-3,2,-5})[math.floor(beat/16)%4+1]
+   local pitch=scores[track][n]
+   if pitch then note(pitch+transpose-4,.083,.35) end
+   if beat%4==0 then note(transpose-16,.105,.54) end
+   if beat%4==2 then note(-6,.055,.11,"action_jump.mp3") end
+   beat=beat+1
+  end
+  task.wait(index==4 and (v and v.bossHp and v.bossHp<v.bossMax*.5 and .154 or .19) or .28)
+ end
+end)
+-- Active-floor scenery only. All scenery is anchored, local and non-queryable.
+local function buildStage(v,fast)
+ local folder=Instance.new("Folder")
+ folder.Name="Showroom"
+ folder.Parent=localFX
+ local V,C,A=Vector3.new,CFrame.new,CFrame.Angles
+ local palette={
+  {"HONEY HOUSE","F7AE52","F46859","214E57",16.4},
+  {"BUBBLE BAR","FF809D","FFCB91","783651",15},
+  {"PIXEL CLUB","AD74FF","43F8EE","291F5B",19.3},
+  {"SKYLINE","4CC7DE","F7CE76","174964",13},
+  {"PIT STOP","FF763E","F8DC69","273446",17},
+  {"IN BLOOM","63CC88","FFE382","22605B",14},
+  {"POWER UP","F45572","63D9F3","232F57",15.5},
+  {"GRAND ROYALE","D7A6FA","FFDB88","422956",17.8},
+  {"SUNSET BAY","12CABA","FF8066","174868",16.9},
+  {"ORBIT","8594FF","7EFAFF","27204C",19.1}
+ }
+ local theme=(v.level-1)%10+1
+ local data=palette[theme]
+ local primary,accent,dark=Color3.fromHex(data[2]),Color3.fromHex(data[3]),Color3.fromHex(data[4])
+ local white=Color3.fromRGB(255,246,220)
+ local neon,metal,ball=Enum.Material.Neon,Enum.Material.Metal,Enum.PartType.Ball
+ local w,d=v.width,v.depth
+ local base=C(v.origin)
+ local function part(name,cf,size,c,mat,shape)
+  local p=Instance.new("Part")
+  p.Name=name;p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p.CastShadow=false
+  p.Size=size;p.CFrame=base*cf;p.Color=c;p.Material=mat or Enum.Material.SmoothPlastic
+  if shape then p.Shape=shape end
+  p.Parent=folder
+  return p
+ end
+ TweenService:Create(Lighting,TweenInfo.new(1.4),{ClockTime=data[5],ExposureCompensation=data[5]>18 and .24 or -.08}):Play()
+ local grade=Lighting:FindFirstChild("ArtGrade")
+ if grade then TweenService:Create(grade,TweenInfo.new(1),{TintColor=Color3.new(1,1,1):Lerp(primary,.068),Saturation=.17,Contrast=.1}):Play() end
+ local sign=part("Marquee",C(0,8.35,-d/2),V(21,2.9,.55),dark,metal)
+ local surface=Instance.new("SurfaceGui")
+ surface.Face=Enum.NormalId.Back;surface.CanvasSize=Vector2.new(1050,145);surface.LightInfluence=0;surface.MaxDistance=130;surface.Parent=sign
+ local title=label(surface,data[1],UDim2.fromScale(.06,.08),UDim2.fromScale(.88,.84),115,white)
+ title.Font=Enum.Font.GothamBlack;title.TextXAlignment=Enum.TextXAlignment.Center
+ for _,a in ipairs({-1,1}) do
+  part("MarqueeEdge",C(0,8.35+a*1.35,-d/2+.33),V(21,.12,.1),accent,neon)
+  part("Runway",C(a*(w/2-1),.025,0),V(.14,.04,d-2),primary,neon)
+  part("Gate",C(a*4,3.2,d/2-1.32),V(.19,5.7,.18),accent,neon)
+  for j=0,2 do
+   part("Chevron",C(a*.8,.07,d/2-6-j*1.25)*A(0,-a*.48,0),V(2,.05,.32),j==0 and white or primary,neon)
+  end
+ end
+ if fast then return folder end
+ -- Curved festoon across the open skyline with suspended lanterns.
+ for i=-10,10 do
+  local x=i*w/21
+  local y=7.8+2.2*(i/10)^2
+  local z=-d/2-1.3
+  part("Cable",C(x,y,z)*A(0,0,math.atan(.044*i*21/w)),V(w/21+.12,.07,.08),dark)
+  if math.abs(i)>3 then
+   part("Lantern",C(x,y-.43,z),V(.65,.93,.65),i%2==0 and primary or white,neon,ball)
+  end
+ end
+ -- Framed triptych. Each panel layers sky, sun, two hills and a foreground.
+ for i=-1,1 do
+  local frame=C(i*w/3+w/7,3.6,-d/2+.68)
+  part("Sky",frame,V(2.52,2.77,.06),primary)
+  part("Sun",frame*C(i*.48,.56,.06),V(.86,.86,.08),white,neon,ball)
+  for j=-1,1 do
+   part("Ridge",frame*C(j*.53,-.54,.14+j*.04)*A(0,0,j*.41),V(1.26,1.1,.07),j==1 and accent or dark)
+  end
+  part("Horizon",frame*C(0,-1.08,.22),V(2.54,.62,.08),dark)
+ end
+ -- Architectural motifs change with the destination.
+ for _,a in ipairs({-1,1}) do
+  local pivot=C(a*w/3,6.92,-d/2+.65)
+  if theme==2 or theme==9 then
+   for i=-5,5 do
+    part("Canopy",pivot*C(i*1.31,-.26,1)*A(.29,0,0),V(1.32,.21,2.72),i%2==0 and primary or white,Enum.Material.Fabric)
+    part("Scallop",pivot*C(i*1.31,-.66,2.28),V(1.32,1.04,.26),i%2==0 and primary or white,nil,ball)
+   end
+  elseif theme==1 or theme==6 then
+   for i=-3,3 do
+    local f=pivot*C(i*1.9,-4.4,.25)
+    part("FlowerBox",f,V(1.92,.55,1),dark,Enum.Material.Wood)
+    for j=-1,1 do
+     part("Leaf",f*C(j*.4,.55,.06)*A(0,0,-j*.74),V(.48,1.15,.54),Color3.fromRGB(62,161+j*28,111),nil,ball)
+    end
+    part("Flower",f*C(.14,.98,.33),V(.56,.52,.5),i%2==0 and accent or white,nil,ball)
+   end
+  elseif theme==10 or theme==8 then
+   for i=-2,2 do
+    local f=pivot*C(i*2.5,1.3,.2)
+    part("Planet",f,V(1.65,1.65,1.65),i%2==0 and primary or accent,nil,ball)
+    part("Orbit",f*A(.2,0,1.17),V(.1,2.34,2.34),white,neon,Enum.PartType.Cylinder)
+   end
+  else
+   for i=-6,6 do
+    local h=.48+1.72*math.abs(math.sin(i*1.52+theme))
+    part("Equalizer",pivot*C(i, h/2+.24,0)*A(0,0,theme==5 and -.45 or 0),V(.61,h,.25),i%3==0 and accent or primary,neon)
+   end
+  end
+ end
+ return folder
+end
+
+local function animateFloor()
+ local stage,key,enemy,handLink,beam,last,previousHp
+ local endpoint=Instance.new("Attachment");endpoint.Parent=marker
+ RunService.RenderStepped:Connect(function(dt)
+  local v=currentView
+  if not v then return end
+  local id=tostring(v.level)..tostring(lowGraphics)
+  if key~=id then
+   key=id
+   if stage then stage:Destroy() end
+   stage=buildStage(v,lowGraphics)
+   enemy=nil;previousHp=nil
+  end
+  local t=os.clock()
+  if v.bossHp and (not enemy or not enemy.Parent) then
+   local plots=workspace:FindFirstChild("CleaningPlots")
+   local own=plots and plots:FindFirstChild("Tower_"..player.UserId)
+   local floor=own and own:FindFirstChild("Level_"..v.level)
+   enemy=floor and floor:FindFirstChild("GrimeBoss")
+  end
+  local character=player.Character
+  local root=character and character:FindFirstChild("HumanoidRootPart")
+  if v.bossHp and enemy and enemy.PrimaryPart and root then
+   local pos=v.origin+Vector3.new(0,3.4+.29*math.sin(t*3)+(v.warning and .66 or 0),0)
+   local to=Vector3.new(root.Position.X,pos.Y,root.Position.Z)
+   if (pos-to).Magnitude>.1 then
+    enemy:PivotTo(CFrame.lookAt(pos,to)*CFrame.Angles(v.warning and -.21 or .04*math.sin(t*3),0,.06*math.sin(t*4)))
+   end
+   if previousHp~=v.bossHp then
+    local hit=enemy:FindFirstChild("Impact")
+    if not hit then hit=Instance.new("Highlight");hit.Name="Impact";hit.DepthMode=Enum.HighlightDepthMode.Occluded;hit.OutlineTransparency=.24;hit.Parent=enemy end
+    hit.OutlineColor=v.warning and Color3.fromRGB(255,91,54) or Color3.fromRGB(65,31,78)
+    hit.FillColor=Color3.new(1,1,1);hit.FillTransparency=.71
+    TweenService:Create(hit,TweenInfo.new(.16),{FillTransparency=1}):Play()
+    previousHp=v.bossHp
+   end
+  end
+  local mop=character and character:FindFirstChild("CleaningMop")
+  local head=mop and mop:FindFirstChild("MopHead")
+  if head and (not handLink or handLink.Parent~=head) then
+   handLink=Instance.new("Attachment");handLink.Parent=head
+   beam=Instance.new("Beam");beam.FaceCamera=true;beam.Attachment0=handLink;beam.Attachment1=endpoint
+   beam.Width0=.26;beam.Width1=.1;beam.Segments=8;beam.LightEmission=.65;beam.Parent=head
+   last=nil
+  end
+  if beam and beam.Parent then
+   beam.Enabled=v.targetPosition~=nil and not overview and (v.auto or v.firing)
+   if beam.Enabled then
+    if last~=v.equipped then
+     last=v.equipped
+     local c=Economy.weapon(last).color
+     beam.Color=ColorSequence.new(Color3.new(1,1,1),Color3.fromRGB(bit32.extract(c,16,8),bit32.extract(c,8,8),bit32.extract(c,0,8)))
+    end
+    handLink.Position=Vector3.new(.68*math.sin(t*12),.28,0)
+    beam.CurveSize0=1.2*math.sin(t*12);beam.CurveSize1=-beam.CurveSize0
+    beam.Width0=.28+.1*math.sin(t*21)
+   end
+  end
+ end)
+end
+animateFloor()
+-- A trophy companion changes color with the current weapon.
+local function companion()
+ local pet,eyes,rotor,orb,last
+ local tickTime=0
+ RunService.Heartbeat:Connect(function(dt)
+  tickTime=tickTime+dt
+  if tickTime<(lowGraphics and .067 or .033) then return end
+  local elapsed=tickTime;tickTime=0
+  local v=currentView
+  local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+  if not v or v.bossWins<1 or not root or overview then
+   if pet then pet:Destroy();pet=nil end
+   return
+  end
+  local t=os.clock()
+  local aim=root.CFrame*CFrame.new(-2.7,1.6+.4*math.sin(t*3),2.6)
+  if not pet then
+   pet=Instance.new("Model");pet.Name="Bubble Buddy";pet.Parent=localFX
+   local function piece(offset,size,color,material)
+    local p=Instance.new("Part");p.Shape=Enum.PartType.Ball;p.Size=size;p.Color=color
+    p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CastShadow=false
+    p.Material=material or Enum.Material.SmoothPlastic;p.CFrame=aim*CFrame.new(offset);p.Parent=pet
+    return p
+   end
+   local V=Vector3.new
+   local white=Color3.new(1,1,1)
+   orb=piece(V.zero,V(1.85,1.62,1.65),white)
+   pet.PrimaryPart=orb
+   piece(V(0,0,-.58),V(1.58,1.08,.69),Color3.fromRGB(24,38,66))
+   eyes={}
+   for _,a in ipairs({-1,1}) do
+    table.insert(eyes,piece(V(a*.29,.03,-.93),V(.16,.4,.1),white,Enum.Material.Neon))
+    piece(V(a*.88,.12,0),V(.36,.76,.7),white)
+   end
+   rotor=piece(V(0,1.03,0),V(2.3,.12,.36),gold,Enum.Material.Neon)
+   piece(V(0,.88,0),V(.18,.44,.18),white)
+   last=nil
+  end
+  if last~=v.equipped then
+   last=v.equipped
+   local c=Economy.weapon(last).color
+   orb.Color=Color3.fromRGB(bit32.extract(c,16,8),bit32.extract(c,8,8),bit32.extract(c,0,8))
+  end
+  local delta=(aim.Position-orb.Position).Magnitude
+  pet:PivotTo(orb.CFrame:Lerp(aim,delta>25 and 1 or 1-math.exp(-elapsed*6)))
+  rotor.CFrame=orb.CFrame*CFrame.new(0,1.03,0)*CFrame.Angles(0,t*15,0)
+  for _,eye in ipairs(eyes) do eye.Size=Vector3.new(.16,t%3.5<.13 and .07 or .4,.1) end
+ end)
+end
+companion()
 local startup=panel(gui,UDim2.new(.5,-165,.5,-60),UDim2.fromOffset(330,120));startup.ZIndex=20
 local startupText=label(startup,"Loading your room...",UDim2.fromOffset(12,12),UDim2.new(1,-24,1,-24),15);startupText.TextWrapped=true;startupText.TextTruncate=Enum.TextTruncate.None;startupText.TextXAlignment=Enum.TextXAlignment.Center;startupText.ZIndex=21
 local startupStatus=remotes:WaitForChild("StartupStatus",10)
@@ -1103,30 +1531,67 @@ for i,p in ipairs({{key="gold",name="Golden equipment"},{key="trail",name="Rainb
 end
 local armoryBtn=button(gui,"EQUIPMENT [R]",UDim2.fromOffset(12,307),UDim2.fromOffset(154,34),blue,function() store.Visible=false;armory.Visible=not armory.Visible;shop.Visible=false end)
 local storeBtn=button(gui,"ROBUX SHOP",UDim2.fromOffset(12,349),UDim2.fromOffset(154,34),gold,function() armory.Visible=false;store.Visible=not store.Visible;shop.Visible=false end)
+storeBtn.Visible=false
+local draft=panel(gui,UDim2.new(.5,0,1,-104),UDim2.fromOffset(304,68))
+draft.AnchorPoint=Vector2.new(.5,1)
+local caption=label(draft,"PICK ONE BOOST FOR THIS FLOOR",UDim2.fromOffset(6,3),UDim2.new(1,-12,0,19),12)
+caption.TextXAlignment=Enum.TextXAlignment.Center
+local picks={}
+for j=1,2 do
+ local i=j
+ picks[i]=button(draft,"",UDim2.fromOffset(7+(i-1)*148,24),UDim2.fromOffset(142,37),i==1 and green or gold,function()
+  if current then
+   local a,b=Economy.offer(current.level)
+   action:FireServer("perk",i==1 and a or b)
+  end
+ end)
+end
 local bossPanel=panel(gui,UDim2.new(.5,0,0,15),UDim2.new(.45,0,0,73));bossPanel.AnchorPoint=Vector2.new(.5,0);bossPanel.Visible=false
 local bossLimit=Instance.new("UISizeConstraint");bossLimit.MaxSize=Vector2.new(380,73);bossLimit.Parent=bossPanel
 local bossTitle=label(bossPanel,"BOSS",UDim2.fromOffset(10,5),UDim2.new(1,-20,0,24),19);bossTitle.TextXAlignment=Enum.TextXAlignment.Center
 local bossBar=Instance.new("Frame");bossBar.Size=UDim2.new(1,-20,0,15);bossBar.Position=UDim2.fromOffset(10,31);bossBar.BackgroundColor3=Color3.fromRGB(218,224,232);bossBar.ClipsDescendants=true;bossBar.Parent=bossPanel;round(bossBar,7)
 local bossFill=Instance.new("Frame");bossFill.BackgroundColor3=Color3.fromRGB(235,115,101);bossFill.Size=UDim2.fromScale(1,1);bossFill.BorderSizePixel=0;bossFill.Parent=bossBar;round(bossFill,7)
 local bossHelp=label(bossPanel,"Clean at close range. Dodge the orange circle.",UDim2.fromOffset(10,49),UDim2.new(1,-20,0,20),11,mutedText);bossHelp.TextXAlignment=Enum.TextXAlignment.Center
+local hints={blast="BLAST  /  Leave the circle",mark="LOCK ON  /  Move off the mark",lane="BEAM  /  Sidestep",cross="CROSS  /  Run diagonally"}
+local function paintFight(v)
+ draft.Visible=not v.perk and not v.done and not v.ascending and not v.bossHp and not overview
+ local a,b=Economy.offer(v.level)
+ picks[1].Text=Economy.perks[a];picks[2].Text=Economy.perks[b]
+ local available=false
+ for _,pass in ipairs(v.passes or {}) do available=available or pass.available==true end
+ storeBtn.Visible=available
+ if v.bossHp then
+  bossTitle.Text=v.bossName..(v.bossHp<=v.bossMax*.5 and "  /  RAGE" or "")
+  bossHelp.Text=hints[v.warning] or (v.stunned and "Recovering..." or v.exposed and "OPEN!  1.8x damage" or "Get close to attack. Dodge to charge Q.")
+  bossFill.BackgroundColor3=v.warning and Color3.fromRGB(255,92,48) or v.exposed and green or Color3.fromRGB(234,77,121)
+  bossFill.Size=UDim2.fromScale(math.clamp(v.bossHp/v.bossMax,0,1),1)
+ end
+end
 local tip=label(gui,"Walk near a mess to clean it. Q unleashes a charged sweep.",UDim2.new(.5,-185,1,-117),UDim2.fromOffset(370,20),12,ink);tip.TextXAlignment=Enum.TextXAlignment.Center;tip.TextStrokeColor3=paper;tip.TextStrokeTransparency=.1
 local liftOverlay=Instance.new("Frame");liftOverlay.Size=UDim2.fromScale(1,1);liftOverlay.BackgroundColor3=Color3.fromRGB(20,38,54);liftOverlay.BackgroundTransparency=1;liftOverlay.Visible=false;liftOverlay.ZIndex=30;liftOverlay.Parent=gui
 local liftLabel=label(liftOverlay,"ASCENDING",UDim2.new(.1,0,.43,0),UDim2.new(.8,0,0,52),32,Color3.new(1,1,1));liftLabel.TextXAlignment=Enum.TextXAlignment.Center;liftLabel.ZIndex=31
 update.OnClientEvent:Connect(function(v)
  if v.event then
-  if v.event=="equipment" then resultText.Text=v.rarity.." | "..v.name.." added to inventory" end
+  if v.event=="equipment" then resultText.TextColor3=Color3.fromRGB(21,124,102);resultText.Text=v.rarity.." | "..v.name.." added to inventory" end
+  if v.event=="coin" and v.position then cleaningFX(v.position,false,v.amount);play("coin");return end
   if v.position and (v.event=="coin" or v.event=="gold") then cleaningFX(v.position,v.event=="gold",v.amount) end
   if v.event=="ascend" then setOverview(false);liftOverlay.Visible=true;liftLabel.Text="FLOOR "..money(v.amount);liftOverlay.BackgroundTransparency=.85;TweenService:Create(liftOverlay,TweenInfo.new(.2),{BackgroundTransparency=.4}):Play();task.delay(1.3,function() TweenService:Create(liftOverlay,TweenInfo.new(.25),{BackgroundTransparency=1}):Play();task.wait(.26);liftOverlay.Visible=false end) end
-  play(v.event);toastId+=1;local id=toastId;local messages={equipment=v.name or "NEW EQUIPMENT",bossStart="BOSS CHALLENGE!",bossWarn="DODGE THE ORANGE CIRCLE!",bossHit="KNOCKED BACK!",bossWin="BOSS DEFEATED! +$"..money(v.amount),upgrade="UPGRADE PURCHASED!",complete="FLOOR COMPLETE! +$"..money(v.amount),gold="GOLDEN MESS! +$"..money(v.amount),contract="CONTRACT COMPLETE! +$"..money(v.amount),sweep="POWER SWEEP!",ascend="ASCENDING TO FLOOR "..money(v.amount)};toast.Text=messages[v.event] or ("+$"..money(v.amount));toast.TextColor3=v.event=="gold" and gold or green;toast.TextTransparency=0;task.delay(1.2,function() if toastId==id then toast.Text="" end end);return
+  play(v.event);toastId+=1;local id=toastId;local messages={perk="BOOST EQUIPPED",dodge="DODGED! +40 CHARGE",equipment=v.name or "NEW EQUIPMENT",bossStart="BOSS CHALLENGE!",bossWarn="DODGE THE RED AREA!",bossHit="KNOCKED BACK!",bossWin="BOSS DEFEATED! +$"..money(v.amount),upgrade="UPGRADE PURCHASED!",complete="FLOOR COMPLETE! +$"..money(v.amount),gold="GOLDEN MESS! +$"..money(v.amount),contract="CONTRACT COMPLETE! +$"..money(v.amount),sweep="POWER SWEEP!",ascend="ASCENDING TO FLOOR "..money(v.amount)};toast.Text=messages[v.event] or ("+$"..money(v.amount));toast.TextColor3=v.event=="gold" and gold or green;toast.TextTransparency=0;task.delay(1.2,function() if toastId==id then toast.Text="" end end);return
  end
  current=v;currentView=v;startup.Visible=false;if artKey~=tostring(v.level) then artKey=tostring(v.level);task.defer(refreshArt) end;
- bossPanel.Visible=v.bossHp~=nil;bossTitle.Text=v.bossName or "BOSS";if v.bossHp then bossFill.Size=UDim2.fromScale(math.clamp(v.bossHp/v.bossMax,0,1),1) end
+ bossPanel.Visible=v.bossHp~=nil;paintFight(v)
+ if bossPanel.Visible and overview then setOverview(false) end
+ local hideSide=workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize.X<700 and workspace.CurrentCamera.ViewportSize.Y>=540 and bossPanel.Visible
+ if hideSide and overview then setOverview(false) end
+ towerBtn.Visible=not hideSide;qualityBtn.Visible=not hideSide
+ upgradesBtn.Visible=not hideSide;auto.Visible=not hideSide
+ armoryBtn.Visible=not hideSide
  tokenText.Text=tostring(v.tokens or 0).." salvage | "..tostring(v.bossWins or 0).." bosses defeated";rollBtn.Active=(v.tokens or 0)>=3;rollBtn.BackgroundColor3=rollBtn.Active and green or paper
  for _,weapon in ipairs(Economy.Weapons) do local row=weaponRows[weapon.id];local n=(v.inventory or {})[weapon.id] or 0;row.details.Text=weapon.rarity.." | x"..string.format("%.2f",weapon.power*(1+.12*math.max(0,n-1))).." | Owned: "..n;row.equip.Text=v.equipped==weapon.id and "EQUIPPED" or n>0 and "EQUIP" or "LOCKED";row.equip.Active=n>0 and v.equipped~=weapon.id;row.equip.BackgroundColor3=row.equip.Active and green or paper;if row.craft then row.craft.Active=(v.tokens or 0)>=craftCosts[weapon.id];row.craft.BackgroundColor3=row.craft.Active and blue or paper end end
  for _,pass in ipairs(v.passes or {}) do local b=passRows[pass.key];if b then b.Text=pass.owned and "OWNED" or pass.available and ("R$ "..tostring(pass.price)) or "UNAVAILABLE";b.Active=pass.available and not pass.owned;b.BackgroundColor3=b.Active and gold or paper end end
- tip.Visible=v.level==1 and v.cleaned<6 and not v.done;cash.Text="$"..money(v.cash);income.Text=string.format("+$%.2f/sec passive",v.rate);count.Text=money(v.cleaned).." messes | Best x"..tostring(v.bestCombo or 0);level.Text="FLOOR "..v.level..(v.milestone and " / MILESTONE" or "");title.Text=v.house;altitude.Text=v.modifier or ("Altitude: "..money(v.altitude or 0).." studs")
+ tip.Visible=v.perk~=nil and v.level==1 and v.cleaned<6 and not v.done;cash.Text="$"..money(v.cash);income.Text=string.format("+$%.2f/sec passive",v.rate);count.Text=money(v.cleaned).." messes | Best x"..tostring(v.bestCombo or 0);level.Text="FLOOR "..v.level..(v.milestone and " / MILESTONE" or "");title.Text=v.house;altitude.Text=v.modifier..(v.perk and "  /  "..Economy.perks[v.perk] or "")
  local pct=v.total>0 and (v.total-v.left)/v.total or 1;if pct~=lastPct or lastFloor~=v.level then lastPct=pct;lastFloor=v.level;TweenService:Create(fill,TweenInfo.new(.16),{Size=UDim2.fromScale(pct,1)}):Play() end;progress.Text=string.format("%d%% clean • %d/%d",math.floor(pct*100+.5),v.total-v.left,v.total);bonus.Text=v.bossHp and "Defeat the boss to ascend" or ("Completion: $"..money(v.bonus));local ct=v.contract;contract.Text=ct and (v.contractPaid and "Contract completed" or ("Contract: "..math.min(v.total-v.left,ct.target).."/"..ct.target.."  +$"..money(ct.reward))) or "";sweepBtn.Text=(v.charge or 0)>=100 and "POWER SWEEP [Q]" or ("POWER SWEEP "..math.floor(v.charge or 0).."%");sweepBtn.BackgroundColor3=(v.charge or 0)>=100 and gold or blue;auto.Text=v.auto and "AUTO CLEAN: ON" or "AUTO CLEAN: OFF";auto.BackgroundColor3=v.auto and green or paper
- target.Text=v.target and ('CLEANING '..math.floor((1-v.target)*100)..'%') or '';combo.Text=v.combo>=2 and tostring(v.combo).." CLEAN STREAK!" or "";complete.Visible=v.done and not v.ascending;heading.Text="FLOOR "..v.level.." COMPLETE!";nextText.Text="Next: "..v.nextHouse;rewardText.Text=v.milestone and "Milestone bonus: 2x reward!" or "Your company keeps earning offline."
+ target.Text=v.target and ('CLEANING '..math.floor((1-v.target)*100)..'%') or '';combo.Text=v.combo>=2 and tostring(v.combo).." CLEAN STREAK!" or "";complete.Visible=v.done and not v.ascending;heading.Text="FLOOR "..v.level.." COMPLETE!";nextText.Text="Next: "..v.nextHouse;rewardText.Text=v.milestone and (v.bossWins==1 and "+4 salvage  /  Bubble Buddy unlocked!" or string.format("+4 salvage  /  Mastery x%.2f",Economy.mastery(v.bossWins))) or ("+1 salvage  /  Boss on floor "..(v.level+5-v.level%5))
  for _,u in ipairs(v.upgrades) do local r=rows[u.key] or rowFor(u);r.level.Text="LEVEL "..u.level;r.buy.Text="$"..money(u.price);r.buy.BackgroundColor3=v.cash>=u.price and green or Color3.fromRGB(200,209,218);r.buy.Active=v.cash>=u.price end
  if not offlineShown and v.offline>=1 then offlineShown=true;earned.Text="+$"..money(v.offline);welcome.Visible=true end
  if v.studio then brand.Text="TYCOON | STUDIO TEST" end
@@ -1148,7 +1613,29 @@ local function responsive()
  tip.Size=UDim2.fromOffset(math.min(370,width-20),20);tip.Position=UDim2.new(.5,-math.min(370,width-20)/2,1,-117)
  towerBtn.Size=UDim2.fromOffset(small and 126 or 154,35);qualityBtn.Size=UDim2.fromOffset(small and 126 or 154,31)
  armoryBtn.Size=UDim2.fromOffset(small and 126 or 154,34);storeBtn.Size=armoryBtn.Size
- if small then armoryBtn.Position=UDim2.fromOffset(12,229);storeBtn.Position=UDim2.fromOffset(12,269);soundBtn.Visible=false;returnBtn.Visible=false;perfLabel.Visible=height>=420 else armoryBtn.Position=UDim2.fromOffset(12,307);storeBtn.Position=UDim2.fromOffset(12,349);soundBtn.Visible=true;returnBtn.Visible=true;perfLabel.Visible=true end
+ local compact=height<540
+ local narrow=width<820
+ local scale=compact and .72 or 1
+ for _,item in ipairs({wallet,job,upgradesBtn,auto,soundBtn,returnBtn,armoryBtn,storeBtn,towerBtn,qualityBtn}) do
+  local ui=item:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+  ui.Parent=item;ui.Scale=scale;item:SetAttribute("ButtonScale",scale)
+ end
+ armoryBtn.Position=UDim2.fromOffset(12,compact and 166 or 231)
+ storeBtn.Position=UDim2.fromOffset(12,compact and 224 or 349)
+ soundBtn.Position=UDim2.fromOffset(12,compact and 195 or 272)
+ returnBtn.Position=UDim2.fromOffset(12,312);returnBtn.Visible=not compact
+ upgradesBtn.Position=UDim2.fromOffset(12,compact and 101 or 143)
+ auto.Position=UDim2.fromOffset(12,compact and 134 or 189)
+ towerBtn.Position=UDim2.new(1,-12,0,compact and 122 or 174)
+ qualityBtn.Position=UDim2.new(1,-12,0,compact and 153 or 216)
+ perfLabel.Visible=not compact
+ bossPanel.Position=UDim2.new(.5,0,0,(width<560 or (not compact and width<700)) and (compact and 116 or 169) or 10)
+ bossPanel.Size=UDim2.new(0,math.clamp(width-(width<560 and 24 or compact and 302 or 508),160,370),0,73)
+ draft.Position=UDim2.new(.5,0,1,compact and -72 or -103)
+ combo.Visible=not small
+ if narrow and not compact then
+  bossPanel.ZIndex=3
+ end
 end
 if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(responsive) end;responsive()
 ]])

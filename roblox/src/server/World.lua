@@ -1,5 +1,6 @@
 local TweenService=game:GetService("TweenService")
 local Debris=game:GetService("Debris")
+local Economy=require(game:GetService("ReplicatedStorage"):WaitForChild("CleanShared"):WaitForChild("Economy"))
 local World={}
 
 local SCALE=3
@@ -176,11 +177,12 @@ function World.build(parent,origin,h,remaining,archive)
  for i=-1,1 do
   local x=i*W/3
   part(root,"WallTrim",origin+Vector3.new(x,6.65,-D/2+.3),Vector3.new(W/3-.3,.26,.55),0xf8e9d0,nil,nil,false)
-  part(root,"WallSconce",origin+Vector3.new(x+W/8,4.75,-D/2+.65),Vector3.new(.7,1.6,.45),0xffe7ae,nil,Enum.Material.Neon,false)
+  part(root,"WallSconce",origin+Vector3.new(x+W/10,4.75,-D/2+.65),Vector3.new(.7,1.6,.45),0xffe7ae,nil,Enum.Material.Neon,false)
  end
  for _,z in ipairs({-D*.19,D*.19}) do
   part(root,"RugBorder",origin+Vector3.new(0,.06,z),Vector3.new(12,.04,.15),0xf5e7cc,nil,nil,false)
  end
+ local armorRng=Random.new(h.seed+517)
  local points={};for i=1,h.count do
   local x,z,found;for _=1,1000 do x=rng:NextNumber(-w/2+1,w/2-1);z=rng:NextNumber(-d/2+1,d/2-1);found=not blocked(x,z,.65);if found then for _,p in ipairs(points) do if (x-p[1])^2+(z-p[2])^2<.72^2 then found=false;break end end end;if found then break end end
   local hp=h.hp*rng:NextNumber(.75,1.25);local kind=rng:NextInteger(1,4)
@@ -203,9 +205,20 @@ function World.build(parent,origin,h,remaining,archive)
    elseif kind==4 then
     part(model,"BagTie",mesh.Position+Vector3.new(0,.58,0),Vector3.new(.3,.3,.3),0x344356,nil,nil,false)
    end
+   local armored=not rare and not stubborn and armorRng:NextNumber()<Economy.armor(h.level)
+   if armored then
+    stain.Color=color(0xf25c49)
+    mesh.Material=Enum.Material.DiamondPlate
+    mesh.Color=color(0x455572)
+    local band=part(model,"Armor",position+Vector3.new(0,.62,0),Vector3.new(.18,1.55,1.55),0xff8654,Enum.PartType.Cylinder,Enum.Material.Neon,false)
+    band.CFrame*=CFrame.Angles(0,0,math.pi/2)
+   elseif not rare then
+    stain.Color=color(stubborn and 0x6e4497 or ({0xa36c42,0x468fac,0xcb9869,0x53546b})[kind])
+   end
+   stain.Transparency=.22
    model:SetAttribute("Gold",rare)
    if left<=0 then model:Destroy() end
-   dirt[i]={hp=left,max=hp,position=position,model=left>0 and model or nil,mesh=mesh,rare=rare,stubborn=stubborn,baseSize=mesh.Size,lastVisual=left/hp}
+   dirt[i]={hp=left,max=hp,position=position,model=left>0 and model or nil,mesh=mesh,rare=rare,stubborn=stubborn,armored=armored,baseSize=mesh.Size,lastVisual=left/hp}
   else dirt[i]={hp=0,max=hp,position=origin} end
  end
  local sx,sz=0,d/2-1.7;for _=1,150 do if not blocked(sx,sz,.75) then break end;sx=rng:NextNumber(-w/2+1,w/2-1);sz=rng:NextNumber(-d/2+1,d/2-1) end
@@ -244,9 +257,43 @@ function World.boss(parent,position,info)
   detail("Eye",Vector3.new(a*1.05,.8,-2.25),Vector3.new(.8,.8,.45),0xffe299,Enum.PartType.Ball,Enum.Material.Neon)
   detail("Boot",Vector3.new(a*1.65,-2.8,0),Vector3.new(2,1.1,2.7),0x38495f)
  end
- detail("Brow",Vector3.new(0,1.55,-2.1),Vector3.new(3,.35,.5),0x35445d)
+ 
  detail("Mouth",Vector3.new(0,-.8,-2.45),Vector3.new(1.7,.28,.18),0x35445d)
  detail("Crown",Vector3.new(0,3.3,0),Vector3.new(2.4,.65,2.4),0xffd877,nil,Enum.Material.Metal)
+ local V=Vector3.new
+ local metal,glow,orb=Enum.Material.Metal,Enum.Material.Neon,Enum.PartType.Ball
+ local ink,gold=0x23233e,0xffb844
+ local function jewel(pos,size,c)
+  return detail("Gem",pos,V(size,size,size),c,orb,glow)
+ end
+ for _,a in ipairs({-1,1}) do
+  detail("Glove",V(a*3.6,-1,-.5),V(2.7,2.5,2.8),ink,orb,metal)
+  detail("Cuff",V(a*3.45,.05,-.35),V(2.6,.48,2.6),gold,nil,metal)
+  detail("Mask",V(a*1,.68,-2.19),V(2.1,1.68,.55),ink,orb)
+  detail("Iris",V(a*.96,.66,-2.46),V(.42,.8,.24),0xfff5ac,orb,glow)
+  local piece=detail("Brow",V(a,1.22,-2.59),V(1.85,.36,.25),ink);piece.CFrame*=CFrame.Angles(0,0,a*.3)
+  detail("Fang",V(a*.58,-1,-2.45),V(.32,.48,.21),0xffffeb)
+  if info.name=="Dust Titan" then
+   for j=1,4 do detail("Mane",V(a*(1+j*.55),2.5-j*.38,.12),V(2,2,2),0xe2b27d,orb) end
+  elseif info.name=="Slime Overlord" then
+   for j=1,3 do jewel(V(a*(1.6+j*.43),2.1+j*.52,0),1.18-j*.24,0x9fff76) end
+   detail("Drip",V(a*1.95,-1.65,-1.12),V(.72,2.7,.8),0x77e794,orb)
+  elseif info.name=="Rust Golem" then
+   detail("Pauldron",V(a*3.1,1,0),V(2.8,2.2,3.3),0x913f34,nil,metal)
+   for j=-1,1 do jewel(V(a*3.1+j*.75,1,-1.68),.32,0xff9c35) end
+  elseif info.name=="Neon Wraith" then
+   for j=1,3 do
+    local piece=detail("Fin",V(a*(2+j),2.5-j*.7,1),V(.45,4,1),j==2 and 0x67ffff or 0xde79ff,nil,glow);piece.CFrame*=CFrame.Angles(0,0,-a*.58)
+   end
+  else
+   for j=1,5 do jewel(V(a*(2.5+j*.57),1+j*.26,math.sin(j)*2),j==4 and 1.2 or .43, j==4 and gold or 0x90f5ff) end
+  end
+ end
+ for j=-1,1 do
+  detail("Crest",V(j,3.94,0),V(.43,1.4-math.abs(j)*.4,.5),gold,nil,metal)
+  jewel(V(j,4.64-math.abs(j)*.2,0),.48,0xfff09c)
+ end
+ jewel(V(0,3.36,-1.18),.61,0xff4764)
  local ring=part(parent,"BossWarning",position+Vector3.new(0,.15,0),Vector3.new(.09,info.radius*2,info.radius*2),0xf19b68,Enum.PartType.Cylinder,Enum.Material.Neon,false);ring.CFrame*=CFrame.Angles(0,0,math.pi/2);ring.Transparency=1
  return {model=model,body=body,ring=ring,position=position}
 end
