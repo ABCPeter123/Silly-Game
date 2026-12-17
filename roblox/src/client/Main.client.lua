@@ -4,7 +4,10 @@ local TweenService=game:GetService("TweenService")
 local UserInputService=game:GetService("UserInputService")
 local SoundService=game:GetService("SoundService")
 local player=Players.LocalPlayer
-local remotes=ReplicatedStorage:WaitForChild("CleanRemotes")
+local remotes=ReplicatedStorage:WaitForChild("CleanRemotes",10)
+if not remotes then
+ local g=Instance.new("ScreenGui");g.Name="CleanStartupError";g.Parent=player:WaitForChild("PlayerGui");local t=Instance.new("TextLabel");t.Size=UDim2.new(.9,0,0,100);t.Position=UDim2.new(.05,0,.4,0);t.TextWrapped=true;t.TextScaled=true;t.Text="Server did not start. Open the Studio Output or press F9 for diagnostics.";t.Parent=g;return
+end
 local action=remotes:WaitForChild("Action");local update=remotes:WaitForChild("Update")
 local gui=Instance.new("ScreenGui");gui.Name="CleanHUD";gui.ResetOnSpawn=false;gui.IgnoreGuiInset=false;gui.Parent=player:WaitForChild("PlayerGui")
 player.CameraMaxZoomDistance=75
@@ -76,12 +79,16 @@ local function play(kind)
  if muted then return end
  local s=Instance.new("Sound");s.SoundId="rbxasset://sounds/electronicpingshort.wav";s.Volume=kind=="coin" and .25 or .45;s.PlaybackSpeed=kind=="upgrade" and .85 or kind=="complete" and 1.4 or 1.1;s.Parent=SoundService;s:Play();game:GetService("Debris"):AddItem(s,3)
 end
+local startup=panel(gui,UDim2.new(.5,-165,.5,-60),UDim2.fromOffset(330,120));startup.ZIndex=20
+local startupText=label(startup,"Loading your room...",UDim2.fromOffset(12,12),UDim2.new(1,-24,1,-24),15);startupText.TextWrapped=true;startupText.TextTruncate=Enum.TextTruncate.None;startupText.TextXAlignment=Enum.TextXAlignment.Center;startupText.ZIndex=21
+local startupStatus=remotes:WaitForChild("StartupStatus",10)
+if startupStatus then local function refresh() startupText.Text=startupStatus.Value end;startupStatus:GetPropertyChangedSignal("Value"):Connect(refresh);refresh() end
 local toastId=0;local offlineShown=false;local current=nil
 update.OnClientEvent:Connect(function(v)
  if v.event then
   play(v.event);toastId+=1;local id=toastId;toast.Text=v.event=="upgrade" and "UPGRADE PURCHASED!" or v.event=="complete" and ("LEVEL COMPLETE! +$"..money(v.amount)) or ("+$"..money(v.amount));task.delay(1.2,function() if toastId==id then toast.Text="" end end);return
  end
- current=v;cash.Text="$"..money(v.cash);income.Text=string.format("+$%.2f/sec passive",v.rate);count.Text=money(v.cleaned).." messes • "..v.jobs.." jobs";level.Text="LEVEL "..v.level.." / ∞";title.Text=v.house
+ current=v;startup.Visible=false;cash.Text="$"..money(v.cash);income.Text=string.format("+$%.2f/sec passive",v.rate);count.Text=money(v.cleaned).." messes • "..v.jobs.." jobs";level.Text="LEVEL "..v.level.." / ∞";title.Text=v.house
  local pct=v.total>0 and (v.total-v.left)/v.total or 1;TweenService:Create(fill,TweenInfo.new(.16),{Size=UDim2.fromScale(pct,1)}):Play();progress.Text=string.format("%d%% clean • %d/%d",math.floor(pct*100+.5),v.total-v.left,v.total);bonus.Text="Bonus: $"..money(v.bonus);auto.Text=v.auto and "AUTO CLEAN: ON" or "AUTO CLEAN: OFF";auto.BackgroundColor3=v.auto and green or paper
  target.Text=v.target and ('CLEANING '..math.floor((1-v.target)*100)..'%') or '';combo.Text=v.combo>=2 and tostring(v.combo).." CLEAN STREAK!" or "";complete.Visible=v.done;heading.Text="LEVEL "..v.level.." COMPLETE!";nextText.Text="Next: "..v.nextHouse
  for _,u in ipairs(v.upgrades) do local r=rows[u.key] or rowFor(u);r.level.Text="LEVEL "..u.level;r.buy.Text="$"..money(u.price);r.buy.BackgroundColor3=v.cash>=u.price and green or Color3.fromRGB(200,209,218);r.buy.Active=v.cash>=u.price end

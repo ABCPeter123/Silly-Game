@@ -2,15 +2,29 @@ local Players=game:GetService("Players")
 local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local Lighting=game:GetService("Lighting")
 local Workspace=game:GetService("Workspace")
-local Economy=require(ReplicatedStorage:WaitForChild("CleanShared"):WaitForChild("Economy"))
-local Data=require(script.Parent:WaitForChild("Data"))
-local World=require(script.Parent:WaitForChild("World"))
+local lobby=Workspace:FindFirstChild("LoadingLobby")
+if not lobby then
+ lobby=Instance.new("SpawnLocation");lobby.Name="LoadingLobby";lobby.Anchored=true;lobby.Size=Vector3.new(50,1,50);lobby.Position=Vector3.new(0,12,-180);lobby.Neutral=true;lobby.Duration=0;lobby.Parent=Workspace
+end
 local remotes=Instance.new("Folder");remotes.Name="CleanRemotes";remotes.Parent=ReplicatedStorage
 local action=Instance.new("RemoteEvent");action.Name="Action";action.Parent=remotes
 local update=Instance.new("RemoteEvent");update.Name="Update";update.Parent=remotes
+local status=Instance.new("StringValue");status.Name="StartupStatus";status.Value="Starting cleaning simulator...";status.Parent=remotes
+local function module(parent,name)
+ local obj=parent and parent:FindFirstChild(name)
+ assert(obj and obj:IsA("ModuleScript"),"Missing ModuleScript: "..name)
+ return require(obj)
+end
+local ok,modules=pcall(function()
+ return {module(ReplicatedStorage:FindFirstChild("CleanShared"),"Economy"),module(script.Parent,"Data"),module(script.Parent,"World")}
+end)
+if not ok then status.Value="Startup error: "..tostring(modules);warn(status.Value);return end
+local Economy,Data,World=table.unpack(modules)
 local plots=Instance.new("Folder");plots.Name="CleaningPlots";plots.Parent=Workspace
 local sessions,slots={},{}
-local lobby=Instance.new('SpawnLocation');lobby.Name='LoadingLobby';lobby.Anchored=true;lobby.Size=Vector3.new(25,1,25);lobby.Position=Vector3.new(0,12,-180);lobby.Neutral=true;lobby.Duration=0;lobby.Parent=Workspace
+-- The edit-time demo is removed only after the scripts have initialized.
+local preview=Workspace:FindFirstChild("StudioPreview");if preview then preview:Destroy() end
+status.Value="Loading your room..."
 Lighting.ClockTime=14;Lighting.Brightness=2.5;Lighting.GlobalShadows=true;Lighting.Ambient=Color3.fromRGB(115,125,145);Lighting.OutdoorAmbient=Color3.fromRGB(150,161,179)
 local atmosphere=Instance.new("Atmosphere");atmosphere.Density=.18;atmosphere.Haze=.8;atmosphere.Color=Color3.fromRGB(211,230,255);atmosphere.Parent=Lighting
 local correction=Instance.new("ColorCorrectionEffect");correction.Saturation=.09;correction.Contrast=.04;correction.Parent=Lighting
@@ -90,11 +104,13 @@ local function step(p,v,dt,t)
  if t-v.lastClean>3.2 then v.combo=0 end
 end
 local function joined(p)
- local v,err=Data.load(p);if not v then if p.Parent then p:Kick(err) end;return end
+ local ok,v,err=pcall(Data.load,p);if not ok then status.Value='Save load error: '..tostring(v);warn(status.Value);return end;if not v then if p.Parent then p:Kick(err) end;return end
  if not p.Parent then Data.save(v,true);return end
  v.slot=allocate();v.auto=true;v.manualUntil=0;v.lastAction=0;v.lastSave=now();sessions[p]=v
  p.CharacterAdded:Connect(function(char) char:WaitForChild("HumanoidRootPart",10);task.defer(function() if sessions[p]==v then teleport(p,v) end end) end)
- build(p,v)
+ local ok,err=pcall(build,p,v)
+ if not ok then status.Value="Room generation error: "..tostring(err);warn(status.Value);v.closing=true;return end
+ status.Value="Ready"
  if p.Character then task.defer(function() if sessions[p]==v then teleport(p,v) end end) end
 end
 local function leaving(p)
@@ -121,7 +137,7 @@ for _,p in ipairs(Players:GetPlayers()) do task.spawn(joined,p) end
 task.spawn(function()
  local last=os.clock();local elapsed=0
  while true do task.wait(.12);local t=os.clock();local dt=math.min(.25,t-last);last=t;elapsed+=dt
-  for p,v in pairs(sessions) do if not v.closing then step(p,v,dt,t);if elapsed>=.24 then send(p,v) end;if now()-v.lastSave>=40 and not v.saving then v.lastSave=now();task.spawn(function() if sessions[p]==v and not v.closing then Data.save(v,false) end end) end end end
+  for p,v in pairs(sessions) do if not v.closing then local ok,err=pcall(step,p,v,dt,t);if not ok then status.Value='Gameplay error: '..tostring(err);warn(status.Value);v.closing=true end;if elapsed>=.24 and not v.closing then send(p,v) end;if now()-v.lastSave>=40 and not v.saving then v.lastSave=now();task.spawn(function() if sessions[p]==v and not v.closing then Data.save(v,false) end end) end end end
   if elapsed>=.24 then elapsed=0 end
  end
 end)

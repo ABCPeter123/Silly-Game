@@ -7,7 +7,7 @@ Native Luau port. The React edition remains unchanged.
 1. Download [CleanTheHouse.rbxlx](./CleanTheHouse.rbxlx) using GitHub's download raw file control.
 2. Open it in Roblox Studio with File > Open from File, then press Play.
 3. Alternative: open a new Baseplate, open View > Command Bar in edit mode, paste the entire contents of [Install.lua](./Install.lua), and press Enter. Press Play. The installer replaces only the three named Clean* folders.
-4. Publish via File > Publish to Roblox. To test persistence inside Studio, enable Studio Access to API Services in the experience's Security settings. Prefer a separate test experience since Studio can access production DataStores.
+4. Publish via File > Publish to Roblox. Studio uses temporary saves by default so unpublished places run immediately. To test persistence inside Studio, publish a test place, enable Studio Access to API Services in Security, and set the boolean attribute CleanUseDataStore on ServerStorage to true. Prefer a separate test experience since Studio can access production DataStores.
 
 ## Rojo development
 
@@ -20,3 +20,6 @@ WASD or mobile thumbstick, mouse camera. Auto-clean starts on. Turn it off and h
 Each player has a separate room in a shared server. The server owns economy calculations, selects targets from server-observed character positions, validates purchases and advances levels. DataStore UpdateAsync saves every 40 seconds and on leave, with a session lease. Failed live loads kick rather than overwriting data; Studio without API access uses temporary progress. Sound uses a bundled Roblox sound asset.
 
 Web progress is separate. This port needs Roblox Studio playtesting, live DataStore testing, device performance testing and sound verification before public release. Suggested initial server size: 8–12 players. Consider enabling Workspace.StreamingEnabled to reduce client rendering overhead. Client-replicated movement has not undergone comprehensive anti-exploit testing.
+
+## Startup troubleshooting
+The place includes a static furnished preview and a permanent spawn platform. Press F5 to generate the actual room. Startup errors are displayed in the HUD. F9 opens the Developer Console during Play; the Studio Output panel is also available from the View tab or Window menu, depending on Studio version. If the place import fails, paste the complete Install.lua into the edit-mode Command Bar.

@@ -1,5 +1,5 @@
--- Run in Roblox Studio's Command Bar while in edit mode.
-assert(not game:GetService("RunService"):IsRunning(), "Stop Play before installing.")
+-- Run the complete installer in Roblox Studio Command Bar, in edit mode.
+assert(not game:GetService("RunService"):IsRunning(),"Stop Play before installing.")
 local function folder(parent,name)
  local old=parent:FindFirstChild(name);if old then old:Destroy() end
  local f=Instance.new("Folder");f.Name=name;f.Parent=parent;return f
@@ -10,7 +10,44 @@ local client=folder(game:GetService("StarterPlayer"):WaitForChild("StarterPlayer
 local function add(parent,class,name,source)
  local s=Instance.new(class);s.Name=name;s.Source=source;s.Parent=parent
 end
-add(shared, "ModuleScript", "Economy", [[local Economy = {}
+local demo=folder(workspace,"StudioPreview")
+local function make(parent,class,name,x,y,z,w,h,d,r,g,b)
+ local p=Instance.new(class);p.Name=name;p.Anchored=true;p.Position=Vector3.new(x,y,z);p.Size=Vector3.new(w,h,d);p.Color=Color3.fromRGB(r,g,b);p.Parent=parent;return p
+end
+local lobby=workspace:FindFirstChild("LoadingLobby")
+if not lobby then lobby=make(workspace,"SpawnLocation","LoadingLobby",0,12,-180,50,1,50,110,190,150) end
+lobby.Neutral=true;lobby.Duration=0
+make(demo,"Part","Floor",0,-0.5,0,72,1,54,233,205,167)
+make(demo,"Part","BackWall",0,3,-26.8,72,6,0.5,255,224,184)
+make(demo,"Part","LeftWall",-35.8,3,0,0.5,6,54,255,224,184)
+make(demo,"Part","Rug",0,0.08,4,13,0.15,9,126,203,187)
+make(demo,"Part","Sofa",-21,0.9,-18,10.5,1.8,4.8,88,187,168)
+make(demo,"Part","SofaBack",-21,2.9,-20,10.5,2.4,1.2,88,187,168)
+make(demo,"Part","CoffeeTable",-21,1.4,-10,6.6,0.5,3.6,186,139,102)
+make(demo,"Part","Bed",-24,1.3,12,9.6,2.6,12,145,166,235)
+make(demo,"Part","Pillows",-24,2.9,8,7.5,0.9,2.5,255,247,232)
+make(demo,"Part","Kitchen",15,1.5,-21,20.4,3,4.2,133,179,192)
+make(demo,"Part","KitchenTop",15,3.15,-21,20.6,0.3,4.4,255,243,226)
+make(demo,"Part","Table",21,2.5,12,7.8,0.6,4.8,180,138,102)
+make(demo,"Part","TableLeg",21,1.1,12,1.2,2.2,1.2,180,138,102)
+make(demo,"Part","TV",-10,2.7,-20,5.4,2.8,0.5,52,66,89)
+make(demo,"Part","TVScreen",-10,2.7,-19.7,4.8,2.3,0.12,138,211,235)
+make(demo,"Part","Window",-24,4,-26.4,8,3,0.2,152,217,239)
+make(demo,"Part","Window",0,4,-26.4,8,3,0.2,152,217,239)
+make(demo,"Part","Window",24,4,-26.4,8,3,0.2,152,217,239)
+make(demo,"Part","Mess",-27,0.45,-19,1.25,0.9,1.3,148,118,87)
+make(demo,"Part","Mess",-10,0.45,-8,1.25,0.9,1.3,117,171,232)
+make(demo,"Part","Mess",7,0.45,3,1.25,0.9,1.3,255,230,186)
+make(demo,"Part","Mess",24,0.45,14,1.25,0.9,1.3,72,89,106)
+make(demo,"Part","Mess",-14,0.45,-14,1.25,0.9,1.3,148,118,87)
+make(demo,"Part","Mess",3,0.45,-3,1.25,0.9,1.3,117,171,232)
+make(demo,"Part","Mess",20,0.45,8,1.25,0.9,1.3,255,230,186)
+make(demo,"Part","Mess",-18,0.45,19,1.25,0.9,1.3,72,89,106)
+make(demo,"Part","Mess",-1,0.45,-9,1.25,0.9,1.3,148,118,87)
+make(demo,"Part","Mess",16,0.45,2,1.25,0.9,1.3,117,171,232)
+make(demo,"Part","Mess",-22,0.45,13,1.25,0.9,1.3,255,230,186)
+make(demo,"Part","Mess",-5,0.45,-15,1.25,0.9,1.3,72,89,106)
+add(shared,"ModuleScript","Economy",[[local Economy = {}
 Economy.Themes = {
  {"Cozy Cottage","home",0xffe0b8,0x58bba8},{"Bubble Café","cafe",0xffd5d8,0xe78b91},
  {"Pixel Arcade","arcade",0x665ca0,0x7469ec},{"Sunny Office","office",0xc8e8f2,0x6c9abf},
@@ -63,11 +100,15 @@ function Economy.normalize(raw,now)
 end
 return Economy
 ]])
-add(server, "ModuleScript", "Data", [[local DataStoreService=game:GetService("DataStoreService")
+add(server,"ModuleScript","Data",[[local DataStoreService=game:GetService("DataStoreService")
 local HttpService=game:GetService("HttpService")
 local RunService=game:GetService("RunService")
 local Economy=require(game:GetService("ReplicatedStorage"):WaitForChild("CleanShared"):WaitForChild("Economy"))
-local Store=DataStoreService:GetDataStore("CleanHouseRoblox_v1")
+local Store
+local function getStore()
+ if not Store then Store=DataStoreService:GetDataStore("CleanHouseRoblox_v1") end
+ return Store
+end
 local Data={}
 local LEASE=180
 local function now() return DateTime.now().UnixTimestampMillis/1000 end
@@ -77,9 +118,10 @@ local function retry(fn)
  return false,err
 end
 function Data.load(player)
+ if RunService:IsStudio() and game:GetService('ServerStorage'):GetAttribute('CleanUseDataStore')~=true then return {state=Economy.fresh(now()),offline=0,studio=true} end
  local token=HttpService:GenerateGUID(false);local key="u_"..player.UserId
  local ok,result=retry(function()
-  return Store:UpdateAsync(key,function(old)
+  return getStore():UpdateAsync(key,function(old)
    local t=now();local lock=type(old)=="table" and old.lock
    if lock and lock.token~=token and (lock.expires or 0)>t then return nil end
    local s=Economy.normalize(type(old)=="table" and old.state or nil,t)
@@ -97,7 +139,7 @@ function Data.save(session,release)
  session.saving=true
  local state=table.clone(session.state);state.levels=table.clone(state.levels);if state.remaining then state.remaining=table.clone(state.remaining) end
  local ok,result=retry(function()
-  return Store:UpdateAsync(session.key,function(old)
+  return getStore():UpdateAsync(session.key,function(old)
    if type(old)~="table" or not old.lock or old.lock.token~=session.token then return nil end
    local value={state=state};if not release then value.lock={token=session.token,expires=now()+LEASE} end;return value
   end)
@@ -113,7 +155,7 @@ end
 Data.now=now
 return Data
 ]])
-add(server, "ModuleScript", "World", [[local TweenService=game:GetService("TweenService")
+add(server,"ModuleScript","World",[[local TweenService=game:GetService("TweenService")
 local Debris=game:GetService("Debris")
 local World={}
 local SCALE=3
@@ -205,19 +247,33 @@ function World.robot(parent,position)
 end
 return World
 ]])
-add(server, "Script", "Main", [[local Players=game:GetService("Players")
+add(server,"Script","Main",[[local Players=game:GetService("Players")
 local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local Lighting=game:GetService("Lighting")
 local Workspace=game:GetService("Workspace")
-local Economy=require(ReplicatedStorage:WaitForChild("CleanShared"):WaitForChild("Economy"))
-local Data=require(script.Parent:WaitForChild("Data"))
-local World=require(script.Parent:WaitForChild("World"))
+local lobby=Workspace:FindFirstChild("LoadingLobby")
+if not lobby then
+ lobby=Instance.new("SpawnLocation");lobby.Name="LoadingLobby";lobby.Anchored=true;lobby.Size=Vector3.new(50,1,50);lobby.Position=Vector3.new(0,12,-180);lobby.Neutral=true;lobby.Duration=0;lobby.Parent=Workspace
+end
 local remotes=Instance.new("Folder");remotes.Name="CleanRemotes";remotes.Parent=ReplicatedStorage
 local action=Instance.new("RemoteEvent");action.Name="Action";action.Parent=remotes
 local update=Instance.new("RemoteEvent");update.Name="Update";update.Parent=remotes
+local status=Instance.new("StringValue");status.Name="StartupStatus";status.Value="Starting cleaning simulator...";status.Parent=remotes
+local function module(parent,name)
+ local obj=parent and parent:FindFirstChild(name)
+ assert(obj and obj:IsA("ModuleScript"),"Missing ModuleScript: "..name)
+ return require(obj)
+end
+local ok,modules=pcall(function()
+ return {module(ReplicatedStorage:FindFirstChild("CleanShared"),"Economy"),module(script.Parent,"Data"),module(script.Parent,"World")}
+end)
+if not ok then status.Value="Startup error: "..tostring(modules);warn(status.Value);return end
+local Economy,Data,World=table.unpack(modules)
 local plots=Instance.new("Folder");plots.Name="CleaningPlots";plots.Parent=Workspace
 local sessions,slots={},{}
-local lobby=Instance.new('SpawnLocation');lobby.Name='LoadingLobby';lobby.Anchored=true;lobby.Size=Vector3.new(25,1,25);lobby.Position=Vector3.new(0,12,-180);lobby.Neutral=true;lobby.Duration=0;lobby.Parent=Workspace
+-- The edit-time demo is removed only after the scripts have initialized.
+local preview=Workspace:FindFirstChild("StudioPreview");if preview then preview:Destroy() end
+status.Value="Loading your room..."
 Lighting.ClockTime=14;Lighting.Brightness=2.5;Lighting.GlobalShadows=true;Lighting.Ambient=Color3.fromRGB(115,125,145);Lighting.OutdoorAmbient=Color3.fromRGB(150,161,179)
 local atmosphere=Instance.new("Atmosphere");atmosphere.Density=.18;atmosphere.Haze=.8;atmosphere.Color=Color3.fromRGB(211,230,255);atmosphere.Parent=Lighting
 local correction=Instance.new("ColorCorrectionEffect");correction.Saturation=.09;correction.Contrast=.04;correction.Parent=Lighting
@@ -297,11 +353,13 @@ local function step(p,v,dt,t)
  if t-v.lastClean>3.2 then v.combo=0 end
 end
 local function joined(p)
- local v,err=Data.load(p);if not v then if p.Parent then p:Kick(err) end;return end
+ local ok,v,err=pcall(Data.load,p);if not ok then status.Value='Save load error: '..tostring(v);warn(status.Value);return end;if not v then if p.Parent then p:Kick(err) end;return end
  if not p.Parent then Data.save(v,true);return end
  v.slot=allocate();v.auto=true;v.manualUntil=0;v.lastAction=0;v.lastSave=now();sessions[p]=v
  p.CharacterAdded:Connect(function(char) char:WaitForChild("HumanoidRootPart",10);task.defer(function() if sessions[p]==v then teleport(p,v) end end) end)
- build(p,v)
+ local ok,err=pcall(build,p,v)
+ if not ok then status.Value="Room generation error: "..tostring(err);warn(status.Value);v.closing=true;return end
+ status.Value="Ready"
  if p.Character then task.defer(function() if sessions[p]==v then teleport(p,v) end end) end
 end
 local function leaving(p)
@@ -328,7 +386,7 @@ for _,p in ipairs(Players:GetPlayers()) do task.spawn(joined,p) end
 task.spawn(function()
  local last=os.clock();local elapsed=0
  while true do task.wait(.12);local t=os.clock();local dt=math.min(.25,t-last);last=t;elapsed+=dt
-  for p,v in pairs(sessions) do if not v.closing then step(p,v,dt,t);if elapsed>=.24 then send(p,v) end;if now()-v.lastSave>=40 and not v.saving then v.lastSave=now();task.spawn(function() if sessions[p]==v and not v.closing then Data.save(v,false) end end) end end end
+  for p,v in pairs(sessions) do if not v.closing then local ok,err=pcall(step,p,v,dt,t);if not ok then status.Value='Gameplay error: '..tostring(err);warn(status.Value);v.closing=true end;if elapsed>=.24 and not v.closing then send(p,v) end;if now()-v.lastSave>=40 and not v.saving then v.lastSave=now();task.spawn(function() if sessions[p]==v and not v.closing then Data.save(v,false) end end) end end end
   if elapsed>=.24 then elapsed=0 end
  end
 end)
@@ -337,13 +395,16 @@ game:BindToClose(function()
  local start=os.clock();while next(sessions) and os.clock()-start<25 do task.wait(.1) end
 end)
 ]])
-add(client, "LocalScript", "Main", [[local Players=game:GetService("Players")
+add(client,"LocalScript","Main",[[local Players=game:GetService("Players")
 local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local TweenService=game:GetService("TweenService")
 local UserInputService=game:GetService("UserInputService")
 local SoundService=game:GetService("SoundService")
 local player=Players.LocalPlayer
-local remotes=ReplicatedStorage:WaitForChild("CleanRemotes")
+local remotes=ReplicatedStorage:WaitForChild("CleanRemotes",10)
+if not remotes then
+ local g=Instance.new("ScreenGui");g.Name="CleanStartupError";g.Parent=player:WaitForChild("PlayerGui");local t=Instance.new("TextLabel");t.Size=UDim2.new(.9,0,0,100);t.Position=UDim2.new(.05,0,.4,0);t.TextWrapped=true;t.TextScaled=true;t.Text="Server did not start. Open the Studio Output or press F9 for diagnostics.";t.Parent=g;return
+end
 local action=remotes:WaitForChild("Action");local update=remotes:WaitForChild("Update")
 local gui=Instance.new("ScreenGui");gui.Name="CleanHUD";gui.ResetOnSpawn=false;gui.IgnoreGuiInset=false;gui.Parent=player:WaitForChild("PlayerGui")
 player.CameraMaxZoomDistance=75
@@ -415,12 +476,16 @@ local function play(kind)
  if muted then return end
  local s=Instance.new("Sound");s.SoundId="rbxasset://sounds/electronicpingshort.wav";s.Volume=kind=="coin" and .25 or .45;s.PlaybackSpeed=kind=="upgrade" and .85 or kind=="complete" and 1.4 or 1.1;s.Parent=SoundService;s:Play();game:GetService("Debris"):AddItem(s,3)
 end
+local startup=panel(gui,UDim2.new(.5,-165,.5,-60),UDim2.fromOffset(330,120));startup.ZIndex=20
+local startupText=label(startup,"Loading your room...",UDim2.fromOffset(12,12),UDim2.new(1,-24,1,-24),15);startupText.TextWrapped=true;startupText.TextTruncate=Enum.TextTruncate.None;startupText.TextXAlignment=Enum.TextXAlignment.Center;startupText.ZIndex=21
+local startupStatus=remotes:WaitForChild("StartupStatus",10)
+if startupStatus then local function refresh() startupText.Text=startupStatus.Value end;startupStatus:GetPropertyChangedSignal("Value"):Connect(refresh);refresh() end
 local toastId=0;local offlineShown=false;local current=nil
 update.OnClientEvent:Connect(function(v)
  if v.event then
   play(v.event);toastId+=1;local id=toastId;toast.Text=v.event=="upgrade" and "UPGRADE PURCHASED!" or v.event=="complete" and ("LEVEL COMPLETE! +$"..money(v.amount)) or ("+$"..money(v.amount));task.delay(1.2,function() if toastId==id then toast.Text="" end end);return
  end
- current=v;cash.Text="$"..money(v.cash);income.Text=string.format("+$%.2f/sec passive",v.rate);count.Text=money(v.cleaned).." messes • "..v.jobs.." jobs";level.Text="LEVEL "..v.level.." / ∞";title.Text=v.house
+ current=v;startup.Visible=false;cash.Text="$"..money(v.cash);income.Text=string.format("+$%.2f/sec passive",v.rate);count.Text=money(v.cleaned).." messes • "..v.jobs.." jobs";level.Text="LEVEL "..v.level.." / ∞";title.Text=v.house
  local pct=v.total>0 and (v.total-v.left)/v.total or 1;TweenService:Create(fill,TweenInfo.new(.16),{Size=UDim2.fromScale(pct,1)}):Play();progress.Text=string.format("%d%% clean • %d/%d",math.floor(pct*100+.5),v.total-v.left,v.total);bonus.Text="Bonus: $"..money(v.bonus);auto.Text=v.auto and "AUTO CLEAN: ON" or "AUTO CLEAN: OFF";auto.BackgroundColor3=v.auto and green or paper
  target.Text=v.target and ('CLEANING '..math.floor((1-v.target)*100)..'%') or '';combo.Text=v.combo>=2 and tostring(v.combo).." CLEAN STREAK!" or "";complete.Visible=v.done;heading.Text="LEVEL "..v.level.." COMPLETE!";nextText.Text="Next: "..v.nextHouse
  for _,u in ipairs(v.upgrades) do local r=rows[u.key] or rowFor(u);r.level.Text="LEVEL "..u.level;r.buy.Text="$"..money(u.price);r.buy.BackgroundColor3=v.cash>=u.price and green or Color3.fromRGB(200,209,218);r.buy.Active=v.cash>=u.price end
@@ -444,4 +509,5 @@ local function responsive()
 end
 if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(responsive) end;responsive()
 ]])
-print("Clean the House installed! Press Play to test.")
+if workspace.CurrentCamera then workspace.CurrentCamera.CFrame=CFrame.lookAt(Vector3.new(55,55,65),Vector3.new(0,0,0)) end
+print("Installed. Press F5. Studio uses temporary saves by default.")
