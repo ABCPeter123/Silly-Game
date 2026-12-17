@@ -3,6 +3,8 @@ local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local Lighting=game:GetService("Lighting")
 local Workspace=game:GetService("Workspace")
 local TweenService=game:GetService("TweenService")
+local MarketplaceService=game:GetService("MarketplaceService")
+local ServerStorage=game:GetService("ServerStorage")
 local lobby=Workspace:FindFirstChild("LoadingLobby")
 if not lobby then
  lobby=Instance.new("SpawnLocation");lobby.Name="LoadingLobby";lobby.Anchored=true;lobby.Size=Vector3.new(50,1,50);lobby.Position=Vector3.new(0,12,-180);lobby.Neutral=true;lobby.Duration=0;lobby.Parent=Workspace
@@ -36,7 +38,10 @@ local function allocate()
  local i=1;while slots[i] do i+=1 end;slots[i]=true;return i
 end
 local function notify(p,kind,amount,position) update:FireClient(p,{event=kind,amount=amount,position=position}) end
-local ascend
+local ascend,finish,startBoss
+local passes={{key="gold",name="Golden equipment",attribute="GoldMopPassId",suggested=19},{key="trail",name="Rainbow trail",attribute="RainbowTrailPassId",suggested=29}}
+local rng=Random.new()
+local function passId(pass) local id=ServerStorage:GetAttribute(pass.attribute);return type(id)=="number" and id>0 and math.floor(id) or 0 end
 local function send(p,v)
  if not v.world then return end
  local s=v.state;local h=v.house;local upgrades={}
@@ -45,7 +50,7 @@ local function send(p,v)
   v.upgrades=upgrades;v.upgradeDirty=false
  end
  if v.floorStat then v.floorStat.Value=s.level;v.cashStat.Value=math.floor(s.cash) end
- update:FireClient(p,{cash=s.cash,level=s.level,house=h.name,jobs=s.jobs,cleaned=s.cleaned,left=v.left,total=v.total,done=s.completed==true,rate=Economy.rate(s),auto=v.auto,combo=v.combo,upgrades=v.upgrades,origin=v.world.origin,width=v.world.width,depth=v.world.depth,targetPosition=v.targetPosition,nextHouse=Economy.house(s.level+1).name,bonus=math.ceil(h.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1)),target=v.target,studio=v.studio,offline=v.offline,charge=s.charge,bestCombo=s.bestCombo,contract=v.contract,contractPaid=s.contractPaid, milestone=Economy.milestone(s.level),ascending=v.ascending==true,altitude=(s.level-1)*Economy.FloorHeight})
+ update:FireClient(p,{cash=s.cash,level=s.level,house=h.name,jobs=s.jobs,cleaned=s.cleaned,left=v.left,total=v.total,done=s.completed==true,rate=Economy.rate(s),auto=v.auto,combo=v.combo,upgrades=v.upgrades,tokens=s.tokens,inventory=s.inventory,equipped=s.equipped,bossHp=v.boss and s.bossHp or nil,bossMax=v.boss and v.bossInfo.hp or nil,bossName=v.boss and v.bossInfo.name or nil,bossWins=s.bossWins,passes=v.passView,origin=v.world.origin,width=v.world.width,depth=v.world.depth,targetPosition=v.targetPosition,nextHouse=Economy.house(s.level+1).name,bonus=math.ceil(h.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1)),target=v.target,studio=v.studio,offline=v.offline,charge=s.charge,bestCombo=s.bestCombo,contract=v.contract,contractPaid=s.contractPaid, milestone=Economy.milestone(s.level),ascending=v.ascending==true,altitude=(s.level-1)*Economy.FloorHeight})
 end
 local function equipMop(character)
  if character:FindFirstChild('CleaningMop') then return end
@@ -58,10 +63,40 @@ local function equipMop(character)
  piece('MopHead',Vector3.new(1.65,.35,.75),Color3.fromRGB(39,185,222),CFrame.new(0,-2.93,-.8))
  piece('Microfiber',Vector3.new(1.55,.18,.7),Color3.fromRGB(235,248,255),CFrame.new(0,-3.17,-.8))
 end
+local function styleEquipment(p,v)
+ local character=p.Character;if not character then return end
+ equipMop(character)
+ local mop=character:FindFirstChild("CleaningMop");local head=mop and mop:FindFirstChild("MopHead")
+ local weapon=Economy.weapon(v.state.equipped)
+ if head then
+  head.Color=Color3.fromRGB(bit32.extract(weapon.color,16,8),bit32.extract(weapon.color,8,8),bit32.extract(weapon.color,0,8))
+  head.Size=Vector3.new(1.65+.18*(weapon.power-1),.35+.08*(weapon.power-1),.75)
+  head.Material=weapon.power>=2.5 and Enum.Material.Neon or Enum.Material.SmoothPlastic
+  if v.owned and v.owned.gold then head.Color=Color3.fromRGB(255,209,79);head.Material=Enum.Material.Metal end
+ end
+ local root=character:FindFirstChild("HumanoidRootPart")
+ if root and v.owned and v.owned.trail and not root:FindFirstChild("CosmeticTrail") then
+  local a=Instance.new("Attachment");a.Position=Vector3.new(-.7,-1,0);a.Parent=root
+  local b=Instance.new("Attachment");b.Position=Vector3.new(.7,-1,0);b.Parent=root
+  local trail=Instance.new("Trail");trail.Name="CosmeticTrail";trail.Attachment0=a;trail.Attachment1=b;trail.Lifetime=.35;trail.LightEmission=.6;trail.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromRGB(255,125,160)),ColorSequenceKeypoint.new(.5,Color3.fromRGB(255,220,95)),ColorSequenceKeypoint.new(1,Color3.fromRGB(100,210,255))});trail.Parent=root
+ end
+end
+local function refreshPasses(p,v)
+ v.owned=v.owned or {};v.passView={}
+ for _,pass in ipairs(passes) do
+  local id=passId(pass);local price=nil
+  if id>0 then
+   local ok,owns=pcall(MarketplaceService.UserOwnsGamePassAsync,MarketplaceService,p.UserId,id);if ok then v.owned[pass.key]=owns end
+   local success,info=pcall(MarketplaceService.GetProductInfo,MarketplaceService,id,Enum.InfoType.GamePass);if success and info.IsForSale then price=info.PriceInRobux end
+  end
+  table.insert(v.passView,{key=pass.key,name=pass.name,price=price,available=id>0 and price~=nil,owned=v.owned[pass.key]==true})
+ end
+ styleEquipment(p,v)
+end
 local function teleport(p,v)
  local character=p.Character;if not character or not v.world then return end
  local hum=character:FindFirstChildOfClass("Humanoid");if hum then hum.WalkSpeed=v.stats.speed end
- equipMop(character);local mop=character:FindFirstChild("CleaningMop");if mop then local head=mop:FindFirstChild("MopHead");if head then head.Color=Color3.fromHSV((.49+v.state.levels.power*.037)%1,.7,.96) end end;character:PivotTo(CFrame.new(v.world.spawn));local root=character:FindFirstChild("HumanoidRootPart");if root then root.AssemblyLinearVelocity=Vector3.zero end
+ styleEquipment(p,v);character:PivotTo(CFrame.new(v.world.spawn));local root=character:FindFirstChild("HumanoidRootPart");if root then root.AssemblyLinearVelocity=Vector3.zero end
 end
 local function build(p,v,ride)
  local previous=v.world
@@ -72,13 +107,13 @@ local function build(p,v,ride)
  v.world=World.build(v.tower,origin,v.house,s.remaining)
  Tower.build(v.tower,base,s.level)
  if previous then previous.root:Destroy() end
- v.left=0;v.total=0;v.combo=0;v.lastClean=0;v.target=nil;v.robot=nil;v.marked=nil
+ v.left=0;v.total=0;v.combo=0;v.lastClean=0;v.target=nil;v.robot=nil;v.marked=nil;v.boss=nil;v.bossInfo=nil
  s.remaining={}
  for i,d in ipairs(v.world.dirt) do s.remaining[i]=d.hp;if d.max>0 and d.position~=origin then v.total+=1 end;if d.hp>0 then v.left+=1 end end
  if v.stats.bot>0 then v.robot=World.robot(v.world.root,v.world.spawn-Vector3.new(0,4.5,0)) end
  v.contract=Economy.contract(s.level,v.total)
  if v.total-v.left>=v.contract.target then s.contractPaid=true end
- if v.left==0 and not s.completed then s.completed=true;s.jobs+=1;s.cash+=math.ceil(v.house.bonus*v.stats.pay) end
+ if v.left==0 and not s.completed then if Economy.milestone(s.level) then startBoss(p,v) else finish(p,v) end end
  v.world.prompt.Enabled=s.completed==true;v.world.prompt.Triggered:Connect(function(who) if who==p then ascend(p,v) end end)
  if not ride then teleport(p,v) end;send(p,v)
 end
@@ -87,6 +122,29 @@ local function nearest(v,pos,range)
  for i,d in ipairs(v.world.dirt) do if d.hp>0 then local delta=d.position-pos;local ds=delta.X*delta.X+delta.Z*delta.Z;if ds<min then min=ds;best=d;index=i end end end
  return best,index
 end
+finish=function(p,v)
+ local s=v.state;if s.completed then return end
+ Economy.accrue(s,now());s.completed=true;s.jobs+=1;s.tokens+=1
+ local bonus=math.ceil(v.house.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1));s.cash+=bonus;v.world.prompt.Enabled=true;notify(p,"complete",bonus)
+ task.spawn(function() if sessions[p]==v and not v.closing then Data.save(v,false) end end)
+end
+startBoss=function(p,v)
+ if v.boss or v.state.completed then return end
+ local info=Economy.boss(v.state.level);v.bossInfo=info
+ if v.state.bossHp==nil then v.state.bossHp=info.hp end
+ if v.state.bossHp<=0 then finish(p,v);return end
+ local pos=v.world.origin+Vector3.new(0,0,0)
+ v.boss=World.boss(v.world.root,pos,info);v.bossNext=os.clock()+3;v.bossAttack=nil
+ notify(p,"bossStart",0)
+end
+local function hitBoss(p,v,amount)
+ if not v.boss or v.state.completed then return end
+ local s=v.state;s.bossHp=math.max(0,s.bossHp-amount)
+ if s.bossHp<=0 then
+  v.boss.model:Destroy();v.boss.ring:Destroy();v.boss=nil;s.bossWins+=1;s.tokens+=3;s.cash+=v.bossInfo.reward
+  notify(p,"bossWin",v.bossInfo.reward);finish(p,v)
+ end
+end
 local function clean(p,v,d,index,amount,t)
  if not d or d.hp<=0 or v.state.completed then return end
  d.hp=math.max(0,d.hp-amount*(d.stubborn and .65 or 1));v.state.remaining[index]=d.hp
@@ -94,7 +152,7 @@ local function clean(p,v,d,index,amount,t)
  World.clean(d);v.left-=1;v.combo=t-v.lastClean<3.2 and v.combo+1 or 1;v.lastClean=t
  local s=v.state;local gain=math.ceil(v.house.pay*v.stats.pay*(1+math.min(1,(v.combo-1)*.04))*(d.rare and 4 or d.stubborn and 1.5 or 1));s.cash+=gain;s.cleaned+=1;s.charge=math.min(100,s.charge+(d.rare and 25 or 14));s.bestCombo=math.max(s.bestCombo,v.combo);notify(p,d.rare and "gold" or "coin",gain,d.position)
  if not s.contractPaid and v.total-v.left>=v.contract.target then s.contractPaid=true;s.cash+=v.contract.reward;notify(p,"contract",v.contract.reward) end
- if v.left==0 then Economy.accrue(s,now());s.completed=true;s.jobs+=1;local bonus=math.ceil(v.house.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1));s.cash+=bonus;v.world.prompt.Enabled=true;notify(p,"complete",bonus);task.spawn(function() if sessions[p]==v and not v.closing then Data.save(v,false) end end) end
+ if v.left==0 then if Economy.milestone(s.level) then startBoss(p,v) else finish(p,v) end end
 end
 local function step(p,v,dt,t)
  if not v.world or v.closing or v.failed or v.ascending then return end
@@ -106,8 +164,15 @@ local function step(p,v,dt,t)
  if root and hum and hum.Health>0 then
   local delta=root.Position-v.world.origin
   if math.abs(delta.X)>v.world.width/2+2 or math.abs(delta.Z)>v.world.depth/2+2 or delta.Y< -8 or delta.Y>30 then teleport(p,v)
+  elseif v.boss then
+   local boss=v.boss;local dist=(Vector3.new(root.Position.X,0,root.Position.Z)-Vector3.new(boss.position.X,0,boss.position.Z)).Magnitude
+   if dist<=math.max(9,v.stats.range) and (v.auto or t<v.manualUntil) then hitBoss(p,v,v.stats.power*Economy.weaponPower(s)*dt) end
+   if v.boss then
+    if not v.bossAttack and t>=v.bossNext then v.bossAttack=t+1.1;boss.ring.Transparency=.48;notify(p,"bossWarn",0)
+    elseif v.bossAttack and t>=v.bossAttack then boss.ring.Transparency=1;v.bossAttack=nil;v.bossNext=t+3.4;if dist<9 then local push=Vector3.new(root.Position.X-boss.position.X,0,root.Position.Z-boss.position.Z);if push.Magnitude<.1 then push=Vector3.new(1,0,0) end;root.AssemblyLinearVelocity=push.Unit*38+Vector3.new(0,12,0);notify(p,"bossHit",0) end end
+   end
   elseif not s.completed then
-   local d,i=nearest(v,root.Position,v.stats.range);if d then v.target=d.hp/d.max;v.targetPosition=d.position;if v.auto or t<v.manualUntil then clean(p,v,d,i,v.stats.power*dt,t) end end
+   local d,i=nearest(v,root.Position,v.stats.range);if d then v.target=d.hp/d.max;v.targetPosition=d.position;if v.auto or t<v.manualUntil then clean(p,v,d,i,v.stats.power*Economy.weaponPower(s)*dt,t) end end
   end
  end
  if v.stats.bot>0 and not s.completed then
@@ -121,14 +186,14 @@ local function step(p,v,dt,t)
 end
 ascend=function(p,v)
  if not v or v.closing or v.failed or v.ascending or not v.state.completed then return end
- v.ascending=true;local s=v.state;local oldLevel=s.level;local oldRemaining=s.remaining;local oldContract=s.contractPaid
+ v.ascending=true;local s=v.state;local oldLevel=s.level;local oldRemaining=s.remaining;local oldContract=s.contractPaid;local oldBossHp=s.bossHp
  local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
  if root then root.Anchored=true end
  notify(p,"ascend",oldLevel+1)
- s.level+=1;s.remaining=nil;s.completed=false;s.contractPaid=false
+ s.level+=1;s.remaining=nil;s.completed=false;s.contractPaid=false;s.bossHp=nil
  local ok,err=pcall(build,p,v,true)
  if not ok then
-  warn("Floor transition failed",err);s.level=oldLevel;s.remaining=oldRemaining;s.completed=true;s.contractPaid=oldContract;v.failed=true
+  warn("Floor transition failed",err);s.level=oldLevel;s.remaining=oldRemaining;s.completed=true;s.contractPaid=oldContract;s.bossHp=oldBossHp;v.failed=true
   if root then root.Anchored=false end;v.ascending=false;status.Value="Floor generation error: "..tostring(err);return
  end
  if root and root.Parent and oldLevel%Economy.SectorFloors~=0 then
@@ -146,11 +211,12 @@ local function joined(p)
  local leaderboard=Instance.new("Folder");leaderboard.Name="leaderstats";leaderboard.Parent=p
  v.floorStat=Instance.new("IntValue");v.floorStat.Name="Floor";v.floorStat.Value=v.state.level;v.floorStat.Parent=leaderboard
  v.cashStat=Instance.new("NumberValue");v.cashStat.Name="Cash";v.cashStat.Value=math.floor(v.state.cash);v.cashStat.Parent=leaderboard
- v.slot=allocate();v.auto=true;v.manualUntil=0;v.lastAction=0;v.lastSave=now();sessions[p]=v
+ v.owned={};v.slot=allocate();v.auto=true;v.manualUntil=0;v.lastAction=0;v.lastSave=now();sessions[p]=v
  p.CharacterAdded:Connect(function(char) char:WaitForChild("HumanoidRootPart",10);task.defer(function() if sessions[p]==v then teleport(p,v) end end) end)
  local ok,err=pcall(build,p,v)
  if not ok then status.Value="Room generation error: "..tostring(err);warn(status.Value);v.failed=true;return end
  status.Value="Ready"
+ task.spawn(function() refreshPasses(p,v);if sessions[p]==v then send(p,v) end end)
  if p.Character then task.defer(function() if sessions[p]==v then teleport(p,v) end end) end
 end
 local function leaving(p)
@@ -167,19 +233,28 @@ action.OnServerEvent:Connect(function(p,kind,key)
  if kind=="auto" then v.auto=not v.auto
  elseif kind=="clean" then v.manualUntil=t+.45
  elseif kind=="buy" and type(key)=="string" then
-  if Economy.purchase(v.state,key,now()) then v.stats=Economy.stats(v.state.levels);v.upgradeDirty=true;local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid");if hum then hum.WalkSpeed=v.stats.speed end;local mop=p.Character and p.Character:FindFirstChild("CleaningMop");local head=mop and mop:FindFirstChild("MopHead");if head then head.Color=Color3.fromHSV((.49+v.state.levels.power*.037)%1,.7,.96) end;notify(p,"upgrade",0) end
+  if Economy.purchase(v.state,key,now()) then v.stats=Economy.stats(v.state.levels);v.upgradeDirty=true;local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid");if hum then hum.WalkSpeed=v.stats.speed end;styleEquipment(p,v);notify(p,"upgrade",0) end
+ elseif kind=="roll" then
+  local weapon=Economy.roll(v.state,rng:NextInteger(1,100));if weapon then update:FireClient(p,{event="equipment",name=weapon.name,rarity=weapon.rarity,amount=0}) end
+ elseif kind=="equip" and type(key)=="string" and v.state.inventory[key] then v.state.equipped=key;styleEquipment(p,v)
+ elseif kind=="craft" and type(key)=="string" then
+  local weapon=Economy.weapon(key);local price=({foam=5,vortex=8,plasma=14,solar=22,nova=35})[key];if price and v.state.tokens>=price then v.state.tokens-=price;v.state.inventory[key]=(v.state.inventory[key] or 0)+1;v.state.equipped=key;styleEquipment(p,v) end
+ elseif kind=="pass" and type(key)=="string" then
+  for _,pass in ipairs(passes) do if pass.key==key and not v.owned[pass.key] then local id=passId(pass);if id>0 then pcall(MarketplaceService.PromptGamePassPurchase,MarketplaceService,p,id) end;break end end
  elseif kind=="next" and v.state.completed then ascend(p,v);return
  elseif kind=="sweep" and v.state.charge>=100 and not v.state.completed then
   local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart");local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid");if not root or not hum or hum.Health<=0 then return end
   local delta=root.Position-v.world.origin;if math.abs(delta.X)>v.world.width/2 or math.abs(delta.Z)>v.world.depth/2 or delta.Y<0 or delta.Y>15 then return end
+  if v.boss then local distance=(Vector3.new(root.Position.X,0,root.Position.Z)-Vector3.new(v.boss.position.X,0,v.boss.position.Z)).Magnitude;if distance<=v.stats.sweepRadius then v.state.charge=0;World.sweep(v.world.root,Vector3.new(root.Position.X,v.world.origin.Y,root.Position.Z),v.stats.sweepRadius);hitBoss(p,v,v.stats.sweep*Economy.weaponPower(v.state)*2);send(p,v) end;return end
   local found=false;for _,d in ipairs(v.world.dirt) do if d.hp>0 and (Vector3.new(d.position.X-root.Position.X,0,d.position.Z-root.Position.Z)).Magnitude<=v.stats.sweepRadius then found=true;break end end
   if not found then return end
   v.state.charge=0;World.sweep(v.world.root,Vector3.new(root.Position.X,v.world.origin.Y,root.Position.Z),v.stats.sweepRadius);notify(p,"sweep",0)
-  for i,d in ipairs(v.world.dirt) do if d.hp>0 and (Vector3.new(d.position.X-root.Position.X,0,d.position.Z-root.Position.Z)).Magnitude<=v.stats.sweepRadius then clean(p,v,d,i,v.stats.sweep,t) end end
+  for i,d in ipairs(v.world.dirt) do if d.hp>0 and (Vector3.new(d.position.X-root.Position.X,0,d.position.Z-root.Position.Z)).Magnitude<=v.stats.sweepRadius then clean(p,v,d,i,v.stats.sweep*Economy.weaponPower(v.state),t) end end
  elseif kind=="return" then teleport(p,v)
  else return end
  send(p,v)
 end)
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(p,id,purchased) if purchased and sessions[p] then task.spawn(function() local v=sessions[p];if v then refreshPasses(p,v);if sessions[p]==v then send(p,v) end end end) end end)
 Players.PlayerAdded:Connect(joined);Players.PlayerRemoving:Connect(leaving)
 for _,p in ipairs(Players:GetPlayers()) do task.spawn(joined,p) end
 task.spawn(function()
