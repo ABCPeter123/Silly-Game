@@ -1,7 +1,6 @@
-local World=require(script.Parent:WaitForChild("World"))
+local p=require(script.Parent.Geometry).part
 local Economy=require(game:GetService("ReplicatedStorage"):WaitForChild("CleanShared"):WaitForChild("Economy"))
 local Tower={}
-local p=World.part
 local function shell(parent,origin,level)
  local h=Economy.house(level);local w,d=h.width*3,h.depth*3
  local function box(name,x,y,z,a,b,c,hex,mat)
@@ -33,7 +32,7 @@ function Tower.build(parent,base,level)
   if not root:FindFirstChild(key) then
    local folder=Instance.new("Folder");folder.Name=key;folder.Parent=root
    local origin=Vector3.new(base.X,y-(level-l)*Economy.FloorHeight,base.Z)
-   if full then World.build(folder,origin,Economy.house(l),nil,true) else shell(folder,origin,l) end
+   if full then require(script.Parent).build(folder,origin,Economy.house(l),nil,true) else shell(folder,origin,l) end
   end
  end
  for _,child in ipairs(root:GetChildren()) do if not wanted[child.Name] then child:Destroy() end end

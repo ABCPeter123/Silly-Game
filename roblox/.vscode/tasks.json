@@ -1,0 +1,20 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Roblox: Sync with Studio",
+      "type": "shell",
+      "command": "rojo",
+      "args": ["serve", "default.project.json"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Roblox: Build Studio place",
+      "type": "shell",
+      "command": "rojo",
+      "args": ["build", "default.project.json", "--output", "CleanTheHouse.rbxlx"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    }
+  ]
+}

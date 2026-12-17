@@ -1,6 +1,5 @@
 local Players=game:GetService("Players")
 local ReplicatedStorage=game:GetService("ReplicatedStorage")
-local Lighting=game:GetService("Lighting")
 local Workspace=game:GetService("Workspace")
 local TweenService=game:GetService("TweenService")
 local MarketplaceService=game:GetService("MarketplaceService")
@@ -19,25 +18,17 @@ local function module(parent,name)
  return require(obj)
 end
 local ok,modules=pcall(function()
- return {module(ReplicatedStorage:FindFirstChild("CleanShared"),"Economy"),module(script.Parent,"Data"),module(script.Parent,"World"),module(script.Parent,"Tower")}
+ return {module(ReplicatedStorage:FindFirstChild("CleanShared"),"Economy"),module(script.Parent.Persistence,"Data"),module(script.Parent,"World"),module(script.Parent.World,"Tower"),module(script.Parent.World,"Lighting"),module(script.Parent.Gameplay,"Equipment"),module(script.Parent.Gameplay,"BossCombat")}
 end)
 if not ok then status.Value="Startup error: "..tostring(modules);warn(status.Value);return end
-local Economy,Data,World,Tower=table.unpack(modules)
+local Economy,Data,World,Tower,configureLighting,styleEquipment,createBossCombat=table.unpack(modules)
 local plots=Instance.new("Folder");plots.Name="CleaningPlots";plots.Parent=Workspace
 local sessions,slots={},{}
 Tower.skyline(Workspace)
 -- The edit-time demo is removed only after the scripts have initialized.
 local preview=Workspace:FindFirstChild("StudioPreview");if preview then preview:Destroy() end
 status.Value="Loading your room..."
--- Art direction: warm directional sunlight, cool fill, restrained highlight bloom.
-Lighting.ClockTime=16.1;Lighting.GeographicLatitude=31;Lighting.Brightness=2.15;Lighting.GlobalShadows=true
-Lighting.Ambient=Color3.fromRGB(94,103,124);Lighting.OutdoorAmbient=Color3.fromRGB(132,148,169)
-Lighting.ColorShift_Top=Color3.fromRGB(34,22,9);Lighting.ColorShift_Bottom=Color3.fromRGB(7,13,24)
-Lighting.EnvironmentDiffuseScale=.72;Lighting.EnvironmentSpecularScale=.8;Lighting.ShadowSoftness=.35;Lighting.ExposureCompensation=-.12
-for _,obj in ipairs(Lighting:GetChildren()) do if obj:IsA("Atmosphere") or obj:IsA("PostEffect") then obj:Destroy() end end
-local atmosphere=Instance.new("Atmosphere");atmosphere.Name="CityHaze";atmosphere.Density=.24;atmosphere.Offset=.12;atmosphere.Haze=1.25;atmosphere.Glare=.12;atmosphere.Color=Color3.fromRGB(204,222,244);atmosphere.Decay=Color3.fromRGB(239,190,153);atmosphere.Parent=Lighting
-local correction=Instance.new("ColorCorrectionEffect");correction.Name="ArtGrade";correction.Saturation=.08;correction.Contrast=.075;correction.Brightness=.015;correction.TintColor=Color3.fromRGB(255,248,239);correction.Parent=Lighting
-local bloom=Instance.new("BloomEffect");bloom.Name="ArtBloom";bloom.Intensity=.16;bloom.Size=18;bloom.Threshold=1.7;bloom.Parent=Lighting
+configureLighting()
 local function now() return Data.now() end
 local function allocate()
  local i=1;while slots[i] do i+=1 end;slots[i]=true;return i
@@ -57,49 +48,6 @@ local function send(p,v)
  if v.floorStat then v.floorStat.Value=s.level;v.cashStat.Value=math.floor(s.cash) end
  update:FireClient(p,{firing=os.clock()<v.manualUntil,perk=s.perk,warning=v.bossAttack and v.bossAttack.kind,exposed=os.clock()<v.exposed,stunned=os.clock()<v.stunned,
   cash=s.cash,level=s.level,house=h.name,jobs=s.jobs,cleaned=s.cleaned,left=v.left,total=v.total,done=s.completed==true,rate=Economy.rate(s),auto=v.auto,combo=v.combo,upgrades=v.upgrades,tokens=s.tokens,inventory=s.inventory,equipped=s.equipped,bossHp=v.boss and s.bossHp or nil,bossMax=v.boss and v.bossInfo.hp or nil,bossName=v.boss and v.bossInfo.name or nil,bossWins=s.bossWins,modifier=v.modifier.name,passes=v.passView,origin=v.world.origin,width=v.world.width,depth=v.world.depth,targetPosition=v.targetPosition,nextHouse=Economy.house(s.level+1).name,bonus=math.ceil(h.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1)),target=v.target,studio=v.studio,offline=v.offline,charge=s.charge,bestCombo=s.bestCombo,contract=v.contract,contractPaid=s.contractPaid, milestone=Economy.milestone(s.level),ascending=v.ascending==true,altitude=(s.level-1)*Economy.FloorHeight})
-end
-local function equipMop(character)
- if character:FindFirstChild('CleaningMop') then return end
- local hand=character:FindFirstChild('RightHand') or character:FindFirstChild('Right Arm');if not hand then return end
- local model=Instance.new('Model');model.Name='CleaningMop';model.Parent=character
- local function piece(name,size,c,cf)
-  local part=Instance.new('Part');part.Name=name;part.Size=size;part.Color=c;part.Material=Enum.Material.SmoothPlastic;part.Massless=true;part.CanCollide=false;part.CanTouch=false;part.CanQuery=false;part.CFrame=hand.CFrame*cf;part.Parent=model;local weld=Instance.new('WeldConstraint');weld.Part0=hand;weld.Part1=part;weld.Parent=part
- end
- piece('Handle',Vector3.new(.16,3.7,.16),Color3.fromRGB(202,166,112),CFrame.new(0,-1.15,-.35)*CFrame.Angles(.25,0,0))
- piece('MopHead',Vector3.new(1.65,.35,.75),Color3.fromRGB(39,185,222),CFrame.new(0,-2.93,-.8))
- piece('Microfiber',Vector3.new(1.55,.18,.7),Color3.fromRGB(235,248,255),CFrame.new(0,-3.17,-.8))
-end
-local function styleEquipment(p,v)
- local character=p.Character;if not character then return end
- equipMop(character)
- local mop=character:FindFirstChild("CleaningMop");local head=mop and mop:FindFirstChild("MopHead")
- local weapon=Economy.weapon(v.state.equipped)
- if mop then
-  local old=mop:FindFirstChild("WeaponForm");if old then old:Destroy() end
-  local form=Instance.new("Folder");form.Name="WeaponForm";form.Parent=mop
-  if head and weapon.id~="mop" then
-   local function add(name,size,offset,material)
-    local part=Instance.new("Part");part.Name=name;part.Size=size;part.CFrame=head.CFrame*CFrame.new(offset);part.Color=Color3.fromRGB(bit32.extract(weapon.color,16,8),bit32.extract(weapon.color,8,8),bit32.extract(weapon.color,0,8));part.Material=material;part.Massless=true;part.CanCollide=false;part.CanTouch=false;part.CanQuery=false;part.CastShadow=false;part.Parent=form;local weld=Instance.new("WeldConstraint");weld.Part0=head;weld.Part1=part;weld.Parent=part;return part
-   end
-   if weapon.id=="foam" then add("FoamTank",Vector3.new(.65,1.3,.65),Vector3.new(0,.7,0),Enum.Material.SmoothPlastic)
-   elseif weapon.id=="vortex" then add("VacuumNozzle",Vector3.new(1.8,.7,1.3),Vector3.new(0,.25,-.3),Enum.Material.Metal)
-   elseif weapon.id=="plasma" then for _,a in ipairs({-1,1}) do add("PlasmaBlade",Vector3.new(.3,.35,1.9),Vector3.new(a*.8,.15,0),Enum.Material.Neon) end
-   elseif weapon.id=="solar" then add("HammerHead",Vector3.new(2.8,.95,1.1),Vector3.new(0,.5,0),Enum.Material.Metal)
-   elseif weapon.id=="nova" then for _,a in ipairs({-1,1}) do add("CannonBarrel",Vector3.new(.65,.65,2.2),Vector3.new(a*.52,.4,-.4),Enum.Material.Neon) end end
-  end
- end
- if head then
-  head.Color=Color3.fromRGB(bit32.extract(weapon.color,16,8),bit32.extract(weapon.color,8,8),bit32.extract(weapon.color,0,8))
-  head.Size=Vector3.new(1.65+.18*(weapon.power-1),.35+.08*(weapon.power-1),.75)
-  head.Material=weapon.power>=2.5 and Enum.Material.Neon or Enum.Material.SmoothPlastic
-  if v.owned and v.owned.gold then head.Color=Color3.fromRGB(255,209,79);head.Material=Enum.Material.Metal end
- end
- local root=character:FindFirstChild("HumanoidRootPart")
- if root and v.owned and v.owned.trail and not root:FindFirstChild("CosmeticTrail") then
-  local a=Instance.new("Attachment");a.Position=Vector3.new(-.7,-1,0);a.Parent=root
-  local b=Instance.new("Attachment");b.Position=Vector3.new(.7,-1,0);b.Parent=root
-  local trail=Instance.new("Trail");trail.Name="CosmeticTrail";trail.Attachment0=a;trail.Attachment1=b;trail.Lifetime=.35;trail.LightEmission=.6;trail.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,Color3.fromRGB(255,125,160)),ColorSequenceKeypoint.new(.5,Color3.fromRGB(255,220,95)),ColorSequenceKeypoint.new(1,Color3.fromRGB(100,210,255))});trail.Parent=root
- end
 end
 local function refreshPasses(p,v)
  v.owned=v.owned or {};v.passView={}
@@ -148,24 +96,8 @@ finish=function(p,v)
  local bonus=math.ceil(v.house.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1));s.cash+=bonus;v.world.prompt.Enabled=true;notify(p,"complete",bonus)
  task.spawn(function() if sessions[p]==v and not v.closing then Data.save(v,false) end end)
 end
-startBoss=function(p,v)
- if v.boss or v.state.completed then return end
- local info=Economy.boss(v.state.level);v.bossInfo=info
- if v.state.bossHp==nil then v.state.bossHp=info.hp end
- if v.state.bossHp<=0 then finish(p,v);return end
- local pos=v.world.origin+Vector3.new(0,0,0)
- v.boss=World.boss(v.world.root,pos,info);v.bossNext=os.clock()+3;v.bossAttack=nil
- notify(p,"bossStart",0)
-end
-local function hitBoss(p,v,amount)
- if not v.boss or v.state.completed then return end
- local s=v.state;s.bossHp=math.max(0,s.bossHp-amount)
- if s.bossHp<=0 then
-  if v.bossAttack then for _,zone in ipairs(v.bossAttack.parts) do zone:Destroy() end;v.bossAttack=nil end
-  v.boss.model:Destroy();v.boss.ring:Destroy();v.boss=nil;s.bossWins+=1;s.tokens+=3;s.cash+=v.bossInfo.reward
-  notify(p,"bossWin",v.bossInfo.reward);finish(p,v)
- end
-end
+local hitBoss,stepBoss
+startBoss,hitBoss,stepBoss=createBossCombat(notify,finish)
 local function clean(p,v,d,index,amount,t)
  if not d or d.hp<=0 or v.state.completed then return end
  local s=v.state
@@ -178,62 +110,6 @@ local function clean(p,v,d,index,amount,t)
  if not s.contractPaid and v.total-v.left>=v.contract.target then s.contractPaid=true;s.cash+=v.contract.reward;notify(p,"contract",v.contract.reward) end
  if v.left==0 then if Economy.milestone(s.level) then startBoss(p,v) else finish(p,v) end end
 end
--- Warning footprints are fixed at cast time. Use the same coordinates for hit tests.
-local function cast(p,v,root,t)
- local boss=v.boss
- v.turn=v.turn+1
- local rage=v.state.bossHp<=v.bossInfo.hp*.5
- local kind,delay,cooldown=Economy.attack(v.state.level,v.turn,rage)
- local center=boss.position
- local offset=root.Position-center
- local aim=Vector3.new(offset.X,0,offset.Z)
- if aim.Magnitude<.1 then aim=Vector3.new(0,0,1) end
- local cf=CFrame.lookAt(center,center+aim)
- if kind=="mark" then cf=CFrame.new(center+Vector3.new(offset.X,0,offset.Z)) end
- local radius=kind=="mark" and 7 or v.bossInfo.radius
- local lane=kind=="lane" or kind=="cross"
- local width=rage and 4.5 or 3.5
- local length=math.min(v.world.width,v.world.depth)*.48
- local attack={cf=cf,lane=lane,cross=kind=="cross",radius=radius,width=width,length=length,
-  impact=t+delay,cooldown=cooldown,parts={},kind=kind}
- v.bossAttack=attack
- for i=1,(attack.cross and 2 or 1) do
-  local zone=boss.ring:Clone()
-  zone.Name="Danger"
-  zone.Shape=lane and Enum.PartType.Block or Enum.PartType.Cylinder
-  zone.Size=lane and Vector3.new(width*2,.13,length*2) or Vector3.new(.13,radius*2,radius*2)
-  zone.CFrame=cf*CFrame.new(0,.24,0)*(lane and CFrame.Angles(0,(i-1)*math.pi/2,0) or CFrame.Angles(0,0,math.pi/2))
-  zone.Transparency=.52
-  zone.Color=Color3.fromRGB(255,114,54)
-  zone.Parent=v.world.root
-  TweenService:Create(zone,TweenInfo.new(delay),{Transparency=.18,Color=Color3.fromRGB(255,46,78)}):Play()
-  table.insert(attack.parts,zone)
- end
- notify(p,"bossWarn",0)
-end
-local function resolve(p,v,root,t)
- local a=v.bossAttack
- local q=a.cf:PointToObjectSpace(root.Position)
- local hit
- if a.lane then
-  hit=(math.abs(q.X)<=a.width and math.abs(q.Z)<=a.length) or
-   (a.cross and math.abs(q.Z)<=a.width and math.abs(q.X)<=a.length)
- else hit=q.X*q.X+q.Z*q.Z<=a.radius*a.radius end
- for _,zone in ipairs(a.parts) do zone:Destroy() end
- v.bossAttack=nil
- v.bossNext=t+a.cooldown
- if hit then
-  local push=(root.Position-v.boss.position)*Vector3.new(1,0,1)
-  if push.Magnitude<.1 then push=Vector3.new(1,0,0) end
-  root.AssemblyLinearVelocity=push.Unit*38+Vector3.new(0,12,0)
-  v.stunned=t+1.05
-  notify(p,"bossHit",0)
- else
-  v.state.charge=math.min(100,v.state.charge+40)
-  v.exposed=t+1.8
-  notify(p,"dodge",0)
- end
-end
 local function step(p,v,dt,t)
  if not v.world or v.closing or v.failed or v.ascending then return end
  if v.lost or (not v.studio and v.lease<now()) then p:Kick("Save session expired. Please rejoin.");return end
@@ -245,19 +121,7 @@ local function step(p,v,dt,t)
   local delta=root.Position-v.world.origin
   if math.abs(delta.X)>v.world.width/2+2 or math.abs(delta.Z)>v.world.depth/2+2 or delta.Y< -8 or delta.Y>30 then teleport(p,v)
   elseif v.boss then
-   local boss=v.boss;local dist=(Vector3.new(root.Position.X,0,root.Position.Z)-Vector3.new(boss.position.X,0,boss.position.Z)).Magnitude
-   if v.bossAttack then
-    if t>=v.bossAttack.impact then resolve(p,v,root,t) end
-   elseif t>=v.bossNext then cast(p,v,root,t) end
-   if dist<=math.min(v.bossInfo.radius+1,math.max(7,v.stats.range+(s.perk==4 and 4 or 0))) and t>=v.stunned and (v.auto or t<v.manualUntil) then
-    v.targetPosition=boss.position+Vector3.new(0,2.8,0)
-    local power=v.stats.power*Economy.weaponPower(s)*Economy.mastery(s.bossWins)*(s.perk==1 and 1.35 or 1)
-    if s.perk==5 and rng:NextNumber()<.2 then power=power*3 end
-    local limit=v.bossInfo.hp/(13+math.min(10,s.level*.15))
-    local damage=math.min(limit,power)*dt*(t<v.exposed and 1.8 or 1)
-    s.charge=math.min(100,s.charge+dt*(s.perk==3 and 22 or 11))
-    hitBoss(p,v,damage)
-   end
+   stepBoss(p,v,root,dt,t)
   elseif not s.completed then
    local d,i=nearest(v,root.Position,v.stats.range+(s.perk==4 and 4 or 0));if d then v.target=d.hp/d.max;v.targetPosition=d.position;if v.auto or t<v.manualUntil then clean(p,v,d,i,v.stats.power*Economy.weaponPower(s)*dt,t) end end
   end

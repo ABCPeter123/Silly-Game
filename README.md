@@ -1,5 +1,7 @@
 # Clean the House! Simulator
 
+The native Roblox game lives in [`roblox/`](roblox/README.md). Open that folder in VS Code and use Rojo to sync with Roblox Studio. The instructions below cover the browser version.
+
 A Roblox-inspired 3D incremental cleaning simulator. React + Vite + Three.js, procedural assets and original Web Audio effects.
 
 ## Start

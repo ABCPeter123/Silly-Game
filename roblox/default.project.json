@@ -3,23 +3,22 @@
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
-      "CleanShared": {
-        "$path": "src/shared"
-      }
+      "$ignoreUnknownInstances": true,
+      "CleanShared": { "$path": "src/shared" }
     },
     "ServerScriptService": {
-      "CleanServer": {
-        "$path": "src/server"
-      }
+      "$ignoreUnknownInstances": true,
+      "CleanServer": { "$path": "src/server" }
     },
     "StarterPlayer": {
+      "$ignoreUnknownInstances": true,
       "StarterPlayerScripts": {
-        "CleanClient": {
-          "$path": "src/client"
-        }
+        "$ignoreUnknownInstances": true,
+        "CleanClient": { "$path": "src/client" }
       }
     },
     "Workspace": {
+      "$ignoreUnknownInstances": true,
       "$properties": {
         "StreamingEnabled": true,
         "StreamingMinRadius": 128,
@@ -27,6 +26,7 @@
       }
     },
     "Lighting": {
+      "$ignoreUnknownInstances": true,
       "$properties": {
         "LightingStyle": "Realistic",
         "PrioritizeLightingQuality": true

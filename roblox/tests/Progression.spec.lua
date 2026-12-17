@@ -1,4 +1,4 @@
-local E=require(game:GetService("ReplicatedStorage"):WaitForChild("CleanShared"):WaitForChild("Economy"))
+local E = require("../src/shared/Economy")
 local types={}
 for floor=1,1000 do
  local a,b=E.offer(floor)
