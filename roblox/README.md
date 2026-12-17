@@ -28,3 +28,10 @@ The place includes a static furnished preview and a permanent spawn platform. Pr
 - Every floor is 18 studs higher than the previous floor in a tower sector. Finish cleaning and use the elevator (F or HUD). Six completed floors remain as lightweight architectural shells; the current floor has full detail. At every 256th floor the tower re-bases its physical coordinates to avoid engine precision loss, but the saved floor number, difficulty, income and displayed altitude continue increasing. Older rooms are not individually walkable.
 - Gold dirt pays 4x, purple stains are tougher and pay 1.5x. Half-floor contracts and every fifth floor milestone add deterministic rewards. Clean messes to charge Q / Power Sweep, which cleans nearby targets. Upgrades remain uncapped. Passive income uses server wall time and is independent of session duration.
 - Native avatar controls, improved responsive HUD, city skyline, glazed railings, floor trims, and a floor leaderboard. No paid purchases are configured. No user-supplied asset IDs are needed.
+
+## Tower visuals and performance v2
+- 22-stud floor spacing, open cutaway railings, ten floor palettes, larger skyline, roads and recognizable archived interiors.
+- The nearest three completed floors retain full deterministic furnishings, the next seven use cheap silhouettes. Archive rooms are visual only. Cached archive models are reused until their detail tier changes; at sector boundaries physical height rebases as before.
+- V / Tower View opens a wide camera view. A/D or arrow keys orbit it. V returns to the normal camera. The camera is designed to view, not enter, old rooms.
+- Graphics HIGH/FAST toggles local shadows and bloom; the HUD measures actual client FPS. Streaming target radius is 384 studs. Temporary cleaning particles and reward billboards are local; each client limits concurrent bursts to eight. No per-dirt Highlight or PointLight instances. Dirt mesh updates are quantized and room snapshots are throttled. Current save format and deterministic dirt locations are preserved.
+- Native device performance and visual quality still require Roblox Studio testing.

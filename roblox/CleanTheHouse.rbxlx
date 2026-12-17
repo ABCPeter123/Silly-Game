@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<roblox version="4"><External>null</External><External>nil</External><Item class="Workspace" referent="RBX34"><Properties><string name="Name">Workspace</string><Ref name="CurrentCamera">RBX1</Ref></Properties><Item class="Camera" referent="RBX1"><Properties><string name="Name">Camera</string><CoordinateFrame name="CFrame"><X>55</X><Y>55</Y><Z>65</Z><R00>0.763</R00><R01>-0.351</R01><R02>0.54</R02><R10>0</R10><R11>0.839</R11><R12>0.544</R12><R20>-0.646</R20><R21>-0.415</R21><R22>0.64</R22></CoordinateFrame></Properties></Item><Item class="SpawnLocation" referent="RBX2"><Properties><string name="Name">LoadingLobby</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>50</X><Y>1</Y><Z>50</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>12</Y><Z>-180</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4285447830</Color3uint8><bool name="Neutral">true</bool><int name="Duration">0</int></Properties></Item><Item class="Folder" referent="RBX33"><Properties><string name="Name">StudioPreview</string></Properties><Item class="Part" referent="RBX3"><Properties><string name="Name">Floor</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>72</X><Y>1</Y><Z>54</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>-0.5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4293512615</Color3uint8></Properties></Item><Item class="Part" referent="RBX4"><Properties><string name="Name">BackWall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>72</X><Y>6</Y><Z>0.5</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>3</Y><Z>-26.8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4294959288</Color3uint8></Properties></Item><Item class="Part" referent="RBX5"><Properties><string name="Name">LeftWall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>0.5</X><Y>6</Y><Z>54</Z></Vector3><CoordinateFrame name="CFrame"><X>-35.8</X><Y>3</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4294959288</Color3uint8></Properties></Item><Item class="Part" referent="RBX6"><Properties><string name="Name">Rug</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>13</X><Y>0.15</Y><Z>9</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>0.08</Y><Z>4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4286499771</Color3uint8></Properties></Item><Item class="Part" referent="RBX7"><Properties><string name="Name">Sofa</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>10.5</X><Y>1.8</Y><Z>4.8</Z></Vector3><CoordinateFrame name="CFrame"><X>-21</X><Y>0.9</Y><Z>-18</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4284005288</Color3uint8></Properties></Item><Item class="Part" referent="RBX8"><Properties><string name="Name">SofaBack</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>10.5</X><Y>2.4</Y><Z>1.2</Z></Vector3><CoordinateFrame name="CFrame"><X>-21</X><Y>2.9</Y><Z>-20</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4284005288</Color3uint8></Properties></Item><Item class="Part" referent="RBX9"><Properties><string name="Name">CoffeeTable</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>6.6</X><Y>0.5</Y><Z>3.6</Z></Vector3><CoordinateFrame name="CFrame"><X>-21</X><Y>1.4</Y><Z>-10</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4290415462</Color3uint8></Properties></Item><Item class="Part" referent="RBX10"><Properties><string name="Name">Bed</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>9.6</X><Y>2.6</Y><Z>12</Z></Vector3><CoordinateFrame name="CFrame"><X>-24</X><Y>1.3</Y><Z>12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4287735531</Color3uint8></Properties></Item><Item class="Part" referent="RBX11"><Properties><string name="Name">Pillows</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>7.5</X><Y>0.9</Y><Z>2.5</Z></Vector3><CoordinateFrame name="CFrame"><X>-24</X><Y>2.9</Y><Z>8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4294965224</Color3uint8></Properties></Item><Item class="Part" referent="RBX12"><Properties><string name="Name">Kitchen</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>20.4</X><Y>3</Y><Z>4.2</Z></Vector3><CoordinateFrame name="CFrame"><X>15</X><Y>1.5</Y><Z>-21</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4286952384</Color3uint8></Properties></Item><Item class="Part" referent="RBX13"><Properties><string name="Name">KitchenTop</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>20.6</X><Y>0.3</Y><Z>4.4</Z></Vector3><CoordinateFrame name="CFrame"><X>15</X><Y>3.15</Y><Z>-21</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4294964194</Color3uint8></Properties></Item><Item class="Part" referent="RBX14"><Properties><string name="Name">Table</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>7.8</X><Y>0.6</Y><Z>4.8</Z></Vector3><CoordinateFrame name="CFrame"><X>21</X><Y>2.5</Y><Z>12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4290021990</Color3uint8></Properties></Item><Item class="Part" referent="RBX15"><Properties><string name="Name">TableLeg</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.2</X><Y>2.2</Y><Z>1.2</Z></Vector3><CoordinateFrame name="CFrame"><X>21</X><Y>1.1</Y><Z>12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4290021990</Color3uint8></Properties></Item><Item class="Part" referent="RBX16"><Properties><string name="Name">TV</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>5.4</X><Y>2.8</Y><Z>0.5</Z></Vector3><CoordinateFrame name="CFrame"><X>-10</X><Y>2.7</Y><Z>-20</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4281614937</Color3uint8></Properties></Item><Item class="Part" referent="RBX17"><Properties><string name="Name">TVScreen</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>4.8</X><Y>2.3</Y><Z>0.12</Z></Vector3><CoordinateFrame name="CFrame"><X>-10</X><Y>2.7</Y><Z>-19.7</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4287288299</Color3uint8></Properties></Item><Item class="Part" referent="RBX18"><Properties><string name="Name">Window</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>8</X><Y>3</Y><Z>0.2</Z></Vector3><CoordinateFrame name="CFrame"><X>-24</X><Y>4</Y><Z>-26.4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4288207343</Color3uint8></Properties></Item><Item class="Part" referent="RBX19"><Properties><string name="Name">Window</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>8</X><Y>3</Y><Z>0.2</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>4</Y><Z>-26.4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4288207343</Color3uint8></Properties></Item><Item class="Part" referent="RBX20"><Properties><string name="Name">Window</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>8</X><Y>3</Y><Z>0.2</Z></Vector3><CoordinateFrame name="CFrame"><X>24</X><Y>4</Y><Z>-26.4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4288207343</Color3uint8></Properties></Item><Item class="Part" referent="RBX21"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>-27</X><Y>0.45</Y><Z>-19</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4287919703</Color3uint8></Properties></Item><Item class="Part" referent="RBX22"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>-10</X><Y>0.45</Y><Z>-8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4285901800</Color3uint8></Properties></Item><Item class="Part" referent="RBX23"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>7</X><Y>0.45</Y><Z>3</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4294960826</Color3uint8></Properties></Item><Item class="Part" referent="RBX24"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>24</X><Y>0.45</Y><Z>14</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4282931562</Color3uint8></Properties></Item><Item class="Part" referent="RBX25"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>-14</X><Y>0.45</Y><Z>-14</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4287919703</Color3uint8></Properties></Item><Item class="Part" referent="RBX26"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>3</X><Y>0.45</Y><Z>-3</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4285901800</Color3uint8></Properties></Item><Item class="Part" referent="RBX27"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>20</X><Y>0.45</Y><Z>8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4294960826</Color3uint8></Properties></Item><Item class="Part" referent="RBX28"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>-18</X><Y>0.45</Y><Z>19</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4282931562</Color3uint8></Properties></Item><Item class="Part" referent="RBX29"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>-1</X><Y>0.45</Y><Z>-9</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4287919703</Color3uint8></Properties></Item><Item class="Part" referent="RBX30"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>16</X><Y>0.45</Y><Z>2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4285901800</Color3uint8></Properties></Item><Item class="Part" referent="RBX31"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>-22</X><Y>0.45</Y><Z>13</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4294960826</Color3uint8></Properties></Item><Item class="Part" referent="RBX32"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>-5</X><Y>0.45</Y><Z>-15</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4282931562</Color3uint8></Properties></Item></Item></Item><Item class="Lighting" referent="RBX35"><Properties><string name="Name">Lighting</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX38"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX37"><Properties><string name="Name">CleanShared</string></Properties><Item class="ModuleScript" referent="RBX36"><Properties><string name="Name">Economy</string><ProtectedString name="Source">local Economy = {}
+<roblox version="4"><External>null</External><External>nil</External><Item class="Workspace" referent="RBX34"><Properties><string name="Name">Workspace</string><bool name="StreamingEnabled">true</bool><int name="StreamingMinRadius">128</int><int name="StreamingTargetRadius">384</int><Ref name="CurrentCamera">RBX1</Ref></Properties><Item class="Camera" referent="RBX1"><Properties><string name="Name">Camera</string><CoordinateFrame name="CFrame"><X>55</X><Y>55</Y><Z>65</Z><R00>0.763</R00><R01>-0.351</R01><R02>0.54</R02><R10>0</R10><R11>0.839</R11><R12>0.544</R12><R20>-0.646</R20><R21>-0.415</R21><R22>0.64</R22></CoordinateFrame></Properties></Item><Item class="SpawnLocation" referent="RBX2"><Properties><string name="Name">LoadingLobby</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>50</X><Y>1</Y><Z>50</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>12</Y><Z>-180</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4285447830</Color3uint8><bool name="Neutral">true</bool><int name="Duration">0</int></Properties></Item><Item class="Folder" referent="RBX33"><Properties><string name="Name">StudioPreview</string></Properties><Item class="Part" referent="RBX3"><Properties><string name="Name">Floor</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>72</X><Y>1</Y><Z>54</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>-0.5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4293512615</Color3uint8></Properties></Item><Item class="Part" referent="RBX4"><Properties><string name="Name">BackWall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>72</X><Y>6</Y><Z>0.5</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>3</Y><Z>-26.8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4294959288</Color3uint8></Properties></Item><Item class="Part" referent="RBX5"><Properties><string name="Name">LeftWall</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>0.5</X><Y>6</Y><Z>54</Z></Vector3><CoordinateFrame name="CFrame"><X>-35.8</X><Y>3</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4294959288</Color3uint8></Properties></Item><Item class="Part" referent="RBX6"><Properties><string name="Name">Rug</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>13</X><Y>0.15</Y><Z>9</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>0.08</Y><Z>4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4286499771</Color3uint8></Properties></Item><Item class="Part" referent="RBX7"><Properties><string name="Name">Sofa</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>10.5</X><Y>1.8</Y><Z>4.8</Z></Vector3><CoordinateFrame name="CFrame"><X>-21</X><Y>0.9</Y><Z>-18</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4284005288</Color3uint8></Properties></Item><Item class="Part" referent="RBX8"><Properties><string name="Name">SofaBack</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>10.5</X><Y>2.4</Y><Z>1.2</Z></Vector3><CoordinateFrame name="CFrame"><X>-21</X><Y>2.9</Y><Z>-20</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4284005288</Color3uint8></Properties></Item><Item class="Part" referent="RBX9"><Properties><string name="Name">CoffeeTable</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>6.6</X><Y>0.5</Y><Z>3.6</Z></Vector3><CoordinateFrame name="CFrame"><X>-21</X><Y>1.4</Y><Z>-10</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4290415462</Color3uint8></Properties></Item><Item class="Part" referent="RBX10"><Properties><string name="Name">Bed</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>9.6</X><Y>2.6</Y><Z>12</Z></Vector3><CoordinateFrame name="CFrame"><X>-24</X><Y>1.3</Y><Z>12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4287735531</Color3uint8></Properties></Item><Item class="Part" referent="RBX11"><Properties><string name="Name">Pillows</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>7.5</X><Y>0.9</Y><Z>2.5</Z></Vector3><CoordinateFrame name="CFrame"><X>-24</X><Y>2.9</Y><Z>8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4294965224</Color3uint8></Properties></Item><Item class="Part" referent="RBX12"><Properties><string name="Name">Kitchen</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>20.4</X><Y>3</Y><Z>4.2</Z></Vector3><CoordinateFrame name="CFrame"><X>15</X><Y>1.5</Y><Z>-21</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4286952384</Color3uint8></Properties></Item><Item class="Part" referent="RBX13"><Properties><string name="Name">KitchenTop</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>20.6</X><Y>0.3</Y><Z>4.4</Z></Vector3><CoordinateFrame name="CFrame"><X>15</X><Y>3.15</Y><Z>-21</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4294964194</Color3uint8></Properties></Item><Item class="Part" referent="RBX14"><Properties><string name="Name">Table</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>7.8</X><Y>0.6</Y><Z>4.8</Z></Vector3><CoordinateFrame name="CFrame"><X>21</X><Y>2.5</Y><Z>12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4290021990</Color3uint8></Properties></Item><Item class="Part" referent="RBX15"><Properties><string name="Name">TableLeg</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.2</X><Y>2.2</Y><Z>1.2</Z></Vector3><CoordinateFrame name="CFrame"><X>21</X><Y>1.1</Y><Z>12</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4290021990</Color3uint8></Properties></Item><Item class="Part" referent="RBX16"><Properties><string name="Name">TV</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>5.4</X><Y>2.8</Y><Z>0.5</Z></Vector3><CoordinateFrame name="CFrame"><X>-10</X><Y>2.7</Y><Z>-20</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4281614937</Color3uint8></Properties></Item><Item class="Part" referent="RBX17"><Properties><string name="Name">TVScreen</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>4.8</X><Y>2.3</Y><Z>0.12</Z></Vector3><CoordinateFrame name="CFrame"><X>-10</X><Y>2.7</Y><Z>-19.7</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4287288299</Color3uint8></Properties></Item><Item class="Part" referent="RBX18"><Properties><string name="Name">Window</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>8</X><Y>3</Y><Z>0.2</Z></Vector3><CoordinateFrame name="CFrame"><X>-24</X><Y>4</Y><Z>-26.4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4288207343</Color3uint8></Properties></Item><Item class="Part" referent="RBX19"><Properties><string name="Name">Window</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>8</X><Y>3</Y><Z>0.2</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>4</Y><Z>-26.4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4288207343</Color3uint8></Properties></Item><Item class="Part" referent="RBX20"><Properties><string name="Name">Window</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>8</X><Y>3</Y><Z>0.2</Z></Vector3><CoordinateFrame name="CFrame"><X>24</X><Y>4</Y><Z>-26.4</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4288207343</Color3uint8></Properties></Item><Item class="Part" referent="RBX21"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>-27</X><Y>0.45</Y><Z>-19</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4287919703</Color3uint8></Properties></Item><Item class="Part" referent="RBX22"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>-10</X><Y>0.45</Y><Z>-8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4285901800</Color3uint8></Properties></Item><Item class="Part" referent="RBX23"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>7</X><Y>0.45</Y><Z>3</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4294960826</Color3uint8></Properties></Item><Item class="Part" referent="RBX24"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>24</X><Y>0.45</Y><Z>14</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4282931562</Color3uint8></Properties></Item><Item class="Part" referent="RBX25"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>-14</X><Y>0.45</Y><Z>-14</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4287919703</Color3uint8></Properties></Item><Item class="Part" referent="RBX26"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>3</X><Y>0.45</Y><Z>-3</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4285901800</Color3uint8></Properties></Item><Item class="Part" referent="RBX27"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>20</X><Y>0.45</Y><Z>8</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4294960826</Color3uint8></Properties></Item><Item class="Part" referent="RBX28"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>-18</X><Y>0.45</Y><Z>19</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4282931562</Color3uint8></Properties></Item><Item class="Part" referent="RBX29"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>-1</X><Y>0.45</Y><Z>-9</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4287919703</Color3uint8></Properties></Item><Item class="Part" referent="RBX30"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>16</X><Y>0.45</Y><Z>2</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4285901800</Color3uint8></Properties></Item><Item class="Part" referent="RBX31"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>-22</X><Y>0.45</Y><Z>13</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4294960826</Color3uint8></Properties></Item><Item class="Part" referent="RBX32"><Properties><string name="Name">Mess</string><bool name="Anchored">true</bool><bool name="CanCollide">true</bool><Vector3 name="size"><X>1.25</X><Y>0.9</Y><Z>1.3</Z></Vector3><CoordinateFrame name="CFrame"><X>-5</X><Y>0.45</Y><Z>-15</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame><Color3uint8 name="Color3uint8">4282931562</Color3uint8></Properties></Item></Item></Item><Item class="Lighting" referent="RBX35"><Properties><string name="Name">Lighting</string></Properties></Item><Item class="ReplicatedStorage" referent="RBX38"><Properties><string name="Name">ReplicatedStorage</string></Properties><Item class="Folder" referent="RBX37"><Properties><string name="Name">CleanShared</string></Properties><Item class="ModuleScript" referent="RBX36"><Properties><string name="Name">Economy</string><ProtectedString name="Source">local Economy = {}
 Economy.Themes = {
  {"Cozy Cottage","home",0xffe0b8,0x58bba8},{"Bubble Café","cafe",0xffd5d8,0xe78b91},
  {"Pixel Arcade","arcade",0x665ca0,0x7469ec},{"Sunny Office","office",0xc8e8f2,0x6c9abf},
@@ -7,7 +7,7 @@ Economy.Themes = {
  {"Power Gym","gym",0xb9d6ee,0xef776a},{"Grand Hotel","hotel",0xf9e4b5,0xa38bd0},
  {"Beach Club","beach",0xfce2b4,0x36b8c6},{"Space Museum","museum",0xb6c8eb,0x7586eb}
 }
-Economy.FloorHeight=18
+Economy.FloorHeight=22
 Economy.SectorFloors=256
 function Economy.floorY(level) return 25+((level-1)%Economy.SectorFloors)*Economy.FloorHeight end
 function Economy.milestone(level) return level%5==0 end
@@ -121,7 +121,7 @@ local World={}
 local SCALE=3
 local function color(hex) return Color3.fromRGB(bit32.extract(hex,16,8),bit32.extract(hex,8,8),bit32.extract(hex,0,8)) end
 local function part(parent,name,pos,size,c,shape,material,collide)
- local p=Instance.new("Part");p.Name=name;p.Anchored=true;p.Size=size;p.Position=pos;p.Color=typeof(c)=="Color3" and c or color(c);p.Material=material or Enum.Material.SmoothPlastic;p.TopSurface=Enum.SurfaceType.Smooth;p.BottomSurface=Enum.SurfaceType.Smooth;p.CanCollide=collide~=false;p.CanTouch=false;p.CanQuery=collide~=false;if shape then p.Shape=shape end;p.Parent=parent;return p
+ local p=Instance.new("Part");p.Name=name;p.Anchored=true;p.Size=size;p.Position=pos;p.Color=typeof(c)=="Color3" and c or color(c);p.Material=material or Enum.Material.SmoothPlastic;p.TopSurface=Enum.SurfaceType.Smooth;p.BottomSurface=Enum.SurfaceType.Smooth;p.CanCollide=collide~=false;p.CanTouch=false;p.CanQuery=collide~=false;p.CastShadow=collide~=false;if shape then p.Shape=shape end;p.Parent=parent;return p
 end
 local plans={
  home={{"sofa",-7,-6},{"table",-7,-3},{"kitchen",5,-7},{"bed",-8,4},{"table",7,4},{"tv",-3,-6}},
@@ -137,8 +137,13 @@ local plans={
 }
 local footprints={sofa={3.5,1.7},table={2.8,2.8},kitchen={6.8,1.4},bed={3.2,4},tv={2.2,1},counter={5,1.5},shelf={2.3,1},arcade={1.4,1.5},airhockey={3.2,1.8},desk={3,2.5},car={3.3,5.2},tires={1.5,1.5},planter={2.8,2.2},fountain={2.8,2.8},bench={2.8,1},treadmill={1.8,3.3},weights={2.2,1.5},lounge={1.6,3.2},umbrella={1.4,1.4},exhibit={2.2,2.2},rocket={2.3,2.3},plant={.8,.8}}
 World.part=part
-local function props(parent,origin,x,z,kind,c,flip)
- local function b(dx,y,dz,w,h,d,hex,solid,material) return part(parent,kind,origin+Vector3.new((x+dx)*SCALE,y*SCALE,(z+dz*flip)*SCALE),Vector3.new(w,h,d)*SCALE,hex or c,nil,material,solid) end
+local function props(parent,origin,x,z,kind,c,flip,detail)
+ local function b(dx,y,dz,w,h,d,hex,solid,material)
+  local p=part(parent,kind,origin+Vector3.new((x+dx)*SCALE,y*SCALE,(z+dz*flip)*SCALE),Vector3.new(w,h,d)*SCALE,hex or c,nil,material,solid)
+  if detail==false then p.CastShadow=false;p.CanCollide=false;p.CanQuery=false end
+  if solid==false and h&lt;.12 then p.CastShadow=false end
+  return p
+ end
  local function ball(dx,y,dz,r,hex) return part(parent,kind,origin+Vector3.new((x+dx)*SCALE,y*SCALE,(z+dz*flip)*SCALE),Vector3.one*r*2*SCALE,hex or c,Enum.PartType.Ball,nil,false) end
  local function cylinder(dx,y,dz,r,h,hex,solid) local p=part(parent,kind,origin+Vector3.new((x+dx)*SCALE,y*SCALE,(z+dz*flip)*SCALE),Vector3.new(h,r*2,r*2)*SCALE,hex or c,Enum.PartType.Cylinder,nil,solid);p.CFrame*=CFrame.Angles(0,0,math.pi/2);return p end
  local function legs(w,d,h) for _,a in ipairs({-1,1}) do for _,f in ipairs({-1,1}) do b(a*(w/2-.15),h/2,f*(d/2-.15),.13,h,.13,0x9b806a,false) end end end
@@ -155,27 +160,32 @@ local function props(parent,origin,x,z,kind,c,flip)
  elseif kind=="car" then b(0,.48,0,2.8,.75,4.8);b(0,1.16,-.25,2.1,.75,2.5,0x4e7288);b(0,1.61,-.25,2.1,.15,1.85,c);for _,a in ipairs({-1,1}) do for _,f in ipairs({-1,1}) do local p=cylinder(a*1.38,.52,f*1.5,.48,.3,0x354152);p.CFrame*=CFrame.Angles(0,0,math.pi/2) end;b(a*.95,.65,2.42,.55,.2,.12,0xffedac,false,Enum.Material.Neon) end
  elseif kind=="tires" then for i=0,2 do cylinder(0,.18+i*.31,0,.65,.29,0x3d4856);cylinder(0,.34+i*.31,0,.35,.03,0x83919b,false) end
  elseif kind=="planter" or kind=="plant" then local large=kind=="planter";b(0,.28,0,large and 2.8 or .7,.55,large and 2.2 or .7,0xbd8d70);for i=0,(large and 5 or 2) do local dx=large and (i%3-1)*.82 or (i-1)*.13;local dz=large and (math.floor(i/3)-.5)*.8 or 0;cylinder(dx,.92,dz,.055,.7,0x75935e,false);ball(dx,1.24,dz,.31,0x68ad76);ball(dx+.13,1.48,dz,.15,({0xf4a2a5,0xf4d071,0xe2b8e8})[i%3+1]) end
- elseif kind=="fountain" then cylinder(0,.2,0,1.35,.3,0x9eafbd);cylinder(0,.4,0,1.13,.07,0x7ed8e4,false,Enum.Material.Glass);cylinder(0,.76,0,.24,.75,0xc5d5df);local water=ball(0,1.35,0,.18,0xb1f3ff);TweenService:Create(water,TweenInfo.new(.8,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Position=water.Position+Vector3.new(0,1,0)}):Play()
+ elseif kind=="fountain" then cylinder(0,.2,0,1.35,.3,0x9eafbd);cylinder(0,.4,0,1.13,.07,0x7ed8e4,false,Enum.Material.Glass);cylinder(0,.76,0,.24,.75,0xc5d5df);local water=ball(0,1.35,0,.18,0xb1f3ff);if detail~=false then TweenService:Create(water,TweenInfo.new(.8,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Position=water.Position+Vector3.new(0,1,0)}):Play() end
  elseif kind=="treadmill" then b(0,.15,0,1.8,.3,3.3,0x697d8f);b(0,.34,0,1.5,.08,2.8,0x35495e);for i=0,6 do b(0,.39,-1.2+i*.4,1.4,.02,.04,0x758795,false) end;for _,a in ipairs({-1,1}) do b(a*.74,.9,-1.15,.13,1.2,.13,c) end;b(0,1.5,-1.12,1.65,.2,.4,0x91a6b6);b(0,1.62,-1.12,.75,.04,.29,0x93e2d5,false,Enum.Material.Neon)
  elseif kind=="weights" then b(0,.15,0,2.1,.25,1.3,0x68798c);for i=-1,1 do b(i*.66,.45,0,.12,.7,.13,0x7a8897);local bar=cylinder(i*.66,.8,0,.075,.65,0xaebdca);bar.CFrame*=CFrame.Angles(0,0,math.pi/2);for _,a in ipairs({-1,1}) do local disk=cylinder(i*.66+a*.25,.8,0,.22,.14,0x394c60);disk.CFrame*=CFrame.Angles(0,0,math.pi/2) end end
  elseif kind=="lounge" then b(0,.22,0,1.55,.44,3.2,0xb58b65);b(0,.48,.45,1.42,.2,2.1);local back=b(0,.72,-.97,1.42,.2,1.22);back.CFrame*=CFrame.Angles(-.36*flip,0,0);for i=0,4 do b(0,.59,-.3+i*.35,1.35,.025,.08,0xfff1d0,false) end
  elseif kind=="umbrella" then cylinder(0,.1,0,.65,.18,0xa79779);cylinder(0,1.55,0,.065,2.9,0xb3906d);cylinder(0,2.95,0,1.6,.25,c,false);ball(0,3.12,0,.14,0xffe7a9)
- elseif kind=="exhibit" then b(0,.28,0,2.2,.56,2.2,0xa7b5c8);local globe=ball(0,1.2,0,.53,c);local ring=cylinder(0,1.2,0,.77,.06,0xf1d58a,false);ring.CFrame*=CFrame.Angles(.35,0,0);TweenService:Create(globe,TweenInfo.new(1.1,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Position=globe.Position+Vector3.new(0,.6,0)}):Play()
+ elseif kind=="exhibit" then b(0,.28,0,2.2,.56,2.2,0xa7b5c8);local globe=ball(0,1.2,0,.53,c);local ring=cylinder(0,1.2,0,.77,.06,0xf1d58a,false);ring.CFrame*=CFrame.Angles(.35,0,0);if detail~=false then TweenService:Create(globe,TweenInfo.new(1.1,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{Position=globe.Position+Vector3.new(0,.6,0)}):Play() end
  elseif kind=="rocket" then cylinder(0,1.25,0,.57,1.9,0xe7eff4);ball(0,2.26,0,.57,c);cylinder(0,.23,0,.72,.35,0x8397b7);ball(0,1.7,.52,.22,0x7bdcf3);for _,a in ipairs({-1,1}) do b(a*.62,.65,0,.22,.95,.6,c) end
  end
 end
-function World.build(parent,origin,h,remaining)
- local root=Instance.new("Model");root.Name="Level_"..h.level;root.Parent=parent
+function World.build(parent,origin,h,remaining,archive)
+ local root=Instance.new("Model");root.Name="Level_"..h.level;root:SetAttribute("Floor",h.level);root:SetAttribute("Archived",archive==true);root.Parent=parent
  local rng=Random.new(h.seed);local w,d=h.width,h.depth;local obs={};local dirt={}
- local floorColors={0xe4c79d,0xdde7eb,0xe6d7c5,0xd3d4e9};if h.kind=="arcade" then floorColors={0x66618b,0x77759a,0x575571,0x696b96} elseif h.kind=="garden" then floorColors={0xc9dec0,0xdce8c9,0xe3c59c,0xc5d5b8} end
- for ix=0,1 do for iz=0,1 do part(root,"Floor",origin+Vector3.new((ix-.5)*w*SCALE/2,-.5,(iz-.5)*d*SCALE/2),Vector3.new(w*SCALE/2,1,d*SCALE/2),floorColors[ix*2+iz+1],nil,ix==0 and Enum.Material.WoodPlanks or Enum.Material.SmoothPlastic) end end
+ local palettes={
+ home={0xe6c8a4,0xe9dfce,0xc9ddd7,0xe1d6eb},cafe={0xd9b9a0,0xf1e3d4,0xe6c8c4,0xe6d5b9},arcade={0x4b4566,0x5a5478,0x655c85,0x504d70},office={0xd0d9df,0xe7e9e7,0xbecdd9,0xd7e0e4},garage={0x89929a,0xa8aeb2,0x9ea4a5,0xb4b4ad},garden={0xc9dec0,0xdce8c9,0xe3c59c,0xc5d5b8},gym={0x7d8fa0,0xa7b6c5,0x97a7b6,0xbac5cd},hotel={0xe6d3b2,0xf0e3cc,0xd6c6b5,0xe4d3bd},beach={0xf0d9aa,0xe5ca96,0xb9d8d8,0xd1e6de},museum={0x9eaec4,0xd7e2ed,0xb9c6d8,0xcad6e4}}
+ local floorColors=palettes[h.kind] or palettes.home
+ for ix=0,1 do for iz=0,1 do part(root,"Floor",origin+Vector3.new((ix-.5)*w*SCALE/2,-.5,(iz-.5)*d*SCALE/2),Vector3.new(w*SCALE/2,1,d*SCALE/2),floorColors[ix*2+iz+1],nil,(h.kind=="home" or h.kind=="cafe" or h.kind=="hotel") and ix==0 and Enum.Material.WoodPlanks or (h.kind=="garage" and Enum.Material.Concrete or Enum.Material.SmoothPlastic)) end end
  for _,a in ipairs({-1,1}) do part(root,"Rim",origin+Vector3.new(a*w*SCALE/2,.65,0),Vector3.new(.7,1.3,d*SCALE),h.color);part(root,"Rim",origin+Vector3.new(0,.65,a*d*SCALE/2),Vector3.new(w*SCALE,1.3,.7),h.color) end
  -- Architectural details use lightweight anchored primitives.
  local trim=0x344f67;local W,D=w*SCALE,d*SCALE
  part(root,"Slab",origin+Vector3.new(0,-1.15,0),Vector3.new(W+2,.7,D+2),trim)
  for _,a in ipairs({-1,1}) do
-  local rail=part(root,"GlassRail",origin+Vector3.new(a*(W/2-.18),2.15,0),Vector3.new(.24,3.1,D),0x91cfe1,nil,Enum.Material.Glass,false);rail.Transparency=.56
-  local rail2=part(root,"GlassRail",origin+Vector3.new(0,2.15,a*(D/2-.18)),Vector3.new(W,3.1,.24),0x91cfe1,nil,Enum.Material.Glass,false);rail2.Transparency=.56
+  -- Open railings avoid expensive layers of transparent glass and preserve sightlines.
+  for _,fraction in ipairs({-.33,0,.33}) do
+   part(root,"RailPost",origin+Vector3.new(a*W/2,2.15,fraction*D),Vector3.new(.28,2.8,.28),trim,nil,Enum.Material.Metal,false)
+   part(root,"RailPost",origin+Vector3.new(fraction*W,2.15,a*D/2),Vector3.new(.28,2.8,.28),trim,nil,Enum.Material.Metal,false)
+  end
   part(root,"RailCap",origin+Vector3.new(a*W/2,3.65,0),Vector3.new(.5,.25,D),trim,nil,Enum.Material.Metal,false)
   part(root,"RailCap",origin+Vector3.new(0,3.65,a*D/2),Vector3.new(W,.25,.5),trim,nil,Enum.Material.Metal,false)
   for _,z in ipairs({-D/2,D/2}) do part(root,"CornerColumn",origin+Vector3.new(a*W/2,4,z),Vector3.new(1.1,8,1.1),trim,nil,Enum.Material.Metal,false) end
@@ -194,7 +204,7 @@ function World.build(parent,origin,h,remaining)
  end
  local mx=h.tier%2==1 and -1 or 1;local mz=math.floor(h.tier/2)%2==1 and -1 or 1
  local function add(kind,x,z)
-  local f=footprints[kind];table.insert(obs,{x=x,z=z,w=f[1],d=f[2]});props(root,origin,x,z,kind,h.accent,mz)
+  local f=footprints[kind];table.insert(obs,{x=x,z=z,w=f[1],d=f[2]});props(root,origin,x,z,kind,h.accent,mz,not archive)
  end
  for _,p in ipairs(plans[h.kind]) do local jitter=h.tier&gt;0 and rng:NextNumber(-.18,.18) or 0;add(p[1],(p[2]+jitter)*mx*w/24,(p[3]+jitter)*mz*d/18) end
  local function blocked(x,z,pad)
@@ -202,6 +212,20 @@ function World.build(parent,origin,h,remaining)
   for _,o in ipairs(obs) do if math.abs(x-o.x)&lt;o.w/2+pad and math.abs(z-o.z)&lt;o.d/2+pad then return true end end;return false
  end
  for _,x in ipairs({-w/2+1.5,w/2-1.5}) do for _,z in ipairs({-d/2+1.7,d/2-1.7}) do if not blocked(x,z,.6) then add("plant",x,z) end end end
+ -- Archive rooms retain the original deterministic furniture arrangement, without dirt, lights or interactive objects.
+ if archive then
+  for _,obj in ipairs(root:GetDescendants()) do if obj:IsA("BasePart") then obj.CastShadow=false;obj.CanCollide=false;obj.CanQuery=false end end
+  return {root=root,origin=origin,width=W,depth=D}
+ end
+ -- Architectural lighting, acoustic panels and decorative artwork do not alter the dirt RNG.
+ for i=-1,1 do
+  local x=i*W/3
+  part(root,"WallTrim",origin+Vector3.new(x,6.65,-D/2+.3),Vector3.new(W/3-.3,.26,.55),0xf8e9d0,nil,nil,false)
+  part(root,"WallSconce",origin+Vector3.new(x+W/8,4.75,-D/2+.65),Vector3.new(.7,1.6,.45),0xffe7ae,nil,Enum.Material.Neon,false)
+ end
+ for _,z in ipairs({-D*.19,D*.19}) do
+  part(root,"RugBorder",origin+Vector3.new(0,.06,z),Vector3.new(12,.04,.15),0xf5e7cc,nil,nil,false)
+ end
  local points={};for i=1,h.count do
   local x,z,found;for _=1,1000 do x=rng:NextNumber(-w/2+1,w/2-1);z=rng:NextNumber(-d/2+1,d/2-1);found=not blocked(x,z,.65);if found then for _,p in ipairs(points) do if (x-p[1])^2+(z-p[2])^2&lt;.72^2 then found=false;break end end end;if found then break end end
   local hp=h.hp*rng:NextNumber(.75,1.25);local kind=rng:NextInteger(1,4)
@@ -215,7 +239,7 @@ function World.build(parent,origin,h,remaining)
     local tag=Instance.new("BillboardGui");tag.Name="GoldTag";tag.Size=UDim2.fromOffset(75,22);tag.StudsOffset=Vector3.new(0,1.65,0);tag.MaxDistance=36;tag.AlwaysOnTop=false;tag.Parent=mesh
     local label=Instance.new("TextLabel");label.Size=UDim2.fromScale(1,1);label.BackgroundTransparency=1;label.Text="4x CASH";label.Font=Enum.Font.GothamBold;label.TextScaled=true;label.TextColor3=Color3.fromRGB(255,218,83);label.TextStrokeTransparency=.25;label.Parent=tag
     mesh.Color=Color3.fromRGB(255,200,60);mesh.Material=Enum.Material.Neon
-    local gl=Instance.new("PointLight");gl.Color=mesh.Color;gl.Range=6;gl.Brightness=.65;gl.Parent=mesh
+    -- Neon gold needs no dynamic point light.
    elseif stubborn then mesh.Color=Color3.fromRGB(115,82,150);mesh.Material=Enum.Material.Slate end
    if kind==2 then
     local cap=part(model,"BottleCap",mesh.Position+Vector3.new(0,.69,0),Vector3.new(.48,.25,.48),0xf4f5fa,nil,nil,false)
@@ -224,9 +248,9 @@ function World.build(parent,origin,h,remaining)
    elseif kind==4 then
     part(model,"BagTie",mesh.Position+Vector3.new(0,.58,0),Vector3.new(.3,.3,.3),0x344356,nil,nil,false)
    end
-   local hi=Instance.new("Highlight");hi.Name="DirtOutline";hi.Adornee=model;hi.FillTransparency=1;hi.OutlineColor=rare and Color3.fromRGB(255,213,75) or Color3.fromRGB(255,244,215);hi.OutlineTransparency=.35;hi.DepthMode=Enum.HighlightDepthMode.Occluded;hi.Enabled=false;hi.Parent=model
+   model:SetAttribute("Gold",rare)
    if left&lt;=0 then model:Destroy() end
-   dirt[i]={hp=left,max=hp,position=position,model=left&gt;0 and model or nil,mesh=mesh,rare=rare,stubborn=stubborn,highlight=hi,baseSize=mesh.Size}
+   dirt[i]={hp=left,max=hp,position=position,model=left&gt;0 and model or nil,mesh=mesh,rare=rare,stubborn=stubborn,baseSize=mesh.Size,lastVisual=left/hp}
   else dirt[i]={hp=0,max=hp,position=origin} end
  end
  local sx,sz=0,d/2-1.7;for _=1,150 do if not blocked(sx,sz,.75) then break end;sx=rng:NextNumber(-w/2+1,w/2-1);sz=rng:NextNumber(-d/2+1,d/2-1) end
@@ -243,12 +267,11 @@ function World.build(parent,origin,h,remaining)
  return {root=root,dirt=dirt,spawn=origin+Vector3.new(sx*SCALE,5,sz*SCALE),origin=origin,width=w*SCALE,depth=d*SCALE,lift=lift,prompt=prompt}
 end
 function World.progress(d)
- if d.model and d.mesh then local ratio=math.clamp(d.hp/d.max,0,1);d.mesh.Size=d.baseSize*(.35+.65*ratio) end
+ if d.model and d.mesh then local ratio=math.clamp(d.hp/d.max,0,1);if math.abs(ratio-(d.lastVisual or 1))&gt;=.12 then d.lastVisual=ratio;d.mesh.Size=d.baseSize*(.35+.65*ratio) end end
 end
 function World.clean(d)
  if not d.model then return end
- local p=part(d.model.Parent,"Sparkles",d.position+Vector3.new(0,.4,0),Vector3.one*.1,0xffffff,nil,nil,false);p.Transparency=1
- local emitter=Instance.new("ParticleEmitter");emitter.Texture="rbxasset://textures/particles/sparkles_main.dds";emitter.Rate=0;emitter.Lifetime=NumberRange.new(.3,.6);emitter.Speed=NumberRange.new(3,7);emitter.SpreadAngle=Vector2.new(180,180);emitter.Color=ColorSequence.new(Color3.fromRGB(255,224,91),Color3.fromRGB(98,242,220));emitter.Parent=p;emitter:Emit(14);Debris:AddItem(p,1)
+ -- Cleaning particles are client-local. No temporary replicated instances.
  d.model:Destroy();d.model=nil
 end
 function World.sweep(parent,position,radius)
@@ -265,43 +288,68 @@ local Tower={}
 local p=World.part
 local function shell(parent,origin,level)
  local h=Economy.house(level);local w,d=h.width*3,h.depth*3
- local slab=p(parent,"Floor_"..level,origin+Vector3.new(0,-.6,0),Vector3.new(w+2,1.2,d+2),0x425d76,nil,Enum.Material.Concrete)
- for _,a in ipairs({-1,1}) do
-  for _,b in ipairs({-1,1}) do p(parent,"Column",origin+Vector3.new(a*w/2,8,b*d/2),Vector3.new(1.5,16,1.5),0x526e83,nil,Enum.Material.Metal,false) end
-  local glass=p(parent,"Facade",origin+Vector3.new(a*w/2,8,0),Vector3.new(.2,14,d),0x78b4ce,nil,Enum.Material.Glass,false);glass.Transparency=.47
-  local glass2=p(parent,"Facade",origin+Vector3.new(0,8,a*d/2),Vector3.new(w,14,.2),0x78b4ce,nil,Enum.Material.Glass,false);glass2.Transparency=.47
+ local function box(name,x,y,z,a,b,c,hex,mat)
+  local o=p(parent,name,origin+Vector3.new(x,y,z),Vector3.new(a,b,c),hex,nil,mat,false);o.CastShadow=false;return o
  end
- -- Lit facade strips distinguish completed floors from the one above.
- for _,x in ipairs({-w/3,0,w/3}) do p(parent,"WindowLight",origin+Vector3.new(x,8,d/2+.2),Vector3.new(w/4,5,.18),0xf6db9c,nil,Enum.Material.Neon,false) end
- return slab
+ box("Slab",0,-.55,0,w+2,1.1,d+2,0x526778,Enum.Material.Concrete)
+ box("BackWall",0,4,-d/2,w,8,.5,h.color)
+ for _,a in ipairs({-1,1}) do
+  for _,b in ipairs({-1,1}) do box("Column",a*w/2,10,b*d/2,1.1,20,1.1,0x5d7488,Enum.Material.Metal) end
+  box("Rail",a*w/2,2,0,.45,.4,d,0x8ba5b9,Enum.Material.Metal)
+  box("Rail",0,2,a*d/2,w,.4,.45,0x8ba5b9,Enum.Material.Metal)
+ end
+ -- Open cutaway: large recognizable furniture silhouettes rather than opaque glass.
+ for _,a in ipairs({-1,1}) do
+  box("Furnishing",a*w*.23,1.15,-d*.19,w*.22,2.3,d*.15,h.accent)
+  box("Furnishing",a*w*.23,1.1,d*.18,w*.16,2.2,d*.18,h.color)
+ end
+ box("Rug",0,.02,0,w*.23,.04,d*.28,h.accent)
 end
 function Tower.build(parent,base,level)
- local old=parent:FindFirstChild("TowerShell");if old then old:Destroy() end
- local root=Instance.new("Model");root.Name="TowerShell";root.Parent=parent
- local y=Economy.floorY(level);local sectorStart=level-(level-1)%Economy.SectorFloors
- -- Keep six lower floors and a lightweight shaft instead of every historic room.
- local first=math.max(sectorStart,level-6)
- for l=first,level-1 do shell(root,Vector3.new(base.X,y-(level-l)*Economy.FloorHeight,base.Z),l) end
- local lower=y-(level-first)*Economy.FloorHeight-2
- local bottom=math.max(-15,lower-180)
- if lower&gt;bottom then p(root,"TowerCore",Vector3.new(base.X,(lower+bottom)/2,base.Z),Vector3.new(22,lower-bottom,22),0x405a73,nil,Enum.Material.Metal,false) end
- -- Adjacent architectural core and an elevator shaft rising above the active level.
- local h=Economy.house(level);local dz=h.depth*1.5+5
- p(root,"ElevatorShaft",Vector3.new(base.X,y-18,base.Z+dz),Vector3.new(8,45,5),0x344c65,nil,Enum.Material.Metal,false)
- p(root,"ElevatorBeacon",Vector3.new(base.X,y+6,base.Z+dz),Vector3.new(7,.4,5),0x71ecd0,nil,Enum.Material.Neon,false)
- if level%5==0 then
-  for _,a in ipairs({-1,1}) do p(root,"MilestoneBanner",Vector3.new(base.X+a*(h.width*1.5+1),y+3,base.Z),Vector3.new(.35,6,9),0xffd16b,nil,Enum.Material.Neon,false) end
+ local root=parent:FindFirstChild("TowerShell")
+ if not root then root=Instance.new("Folder");root.Name="TowerShell";root.Parent=parent end
+ local sectorStart=level-(level-1)%Economy.SectorFloors;local y=Economy.floorY(level)
+ local first=math.max(sectorStart,level-10)
+ -- Three nearest completed rooms are exact furnished copies (same seed). Seven farther floors use silhouettes.
+ local wanted={}
+ for l=first,level-1 do
+  local full=l&gt;=level-3;local key="Archive_"..l..(full and "_full" or "_low");wanted[key]=true
+  if not root:FindFirstChild(key) then
+   local folder=Instance.new("Folder");folder.Name=key;folder.Parent=root
+   local origin=Vector3.new(base.X,y-(level-l)*Economy.FloorHeight,base.Z)
+   if full then World.build(folder,origin,Economy.house(l),nil,true) else shell(folder,origin,l) end
+  end
  end
+ for _,child in ipairs(root:GetChildren()) do if not wanted[child.Name] then child:Destroy() end end
+ local lower=y-(level-first)*Economy.FloorHeight-2
+ local bottom=math.max(-8,lower-220)
+ local function structural(name,pos,size,c)
+  local o=p(root,name,pos,size,c,nil,Enum.Material.Metal,false);o.CastShadow=false;return o
+ end
+ if lower&gt;bottom then structural("TowerCore",Vector3.new(base.X,(lower+bottom)/2,base.Z),Vector3.new(32,lower-bottom,28),0x536e83) end
+ local h=Economy.house(level);local dz=h.depth*1.5+5
+ structural("LiftShaft",Vector3.new(base.X,y-35,base.Z+dz),Vector3.new(8,85,5),0x344c65)
+ structural("LiftBeacon",Vector3.new(base.X,y+7,base.Z+dz),Vector3.new(7,.4,5),0x7bd8bf)
 end
 function Tower.skyline(parent)
  if parent:FindFirstChild("Skyline") then return end
  local model=Instance.new("Folder");model.Name="Skyline";model.Parent=parent
  local rng=Random.new(883)
- for i=1,28 do
-  local angle=i*math.pi*2/28;local dist=230+rng:NextNumber(0,80);local height=rng:NextNumber(25,115);local x=math.cos(angle)*dist;local z=math.sin(angle)*dist
-  p(model,"CityBuilding",Vector3.new(x,height/2-8,z),Vector3.new(rng:NextNumber(15,30),height,rng:NextNumber(15,30)),({0x9eb4c5,0xb5c4d2,0x829ab0})[i%3+1],nil,Enum.Material.Concrete,false)
+ local function box(name,pos,size,hex,mat)
+  local o=p(model,name,pos,size,hex,nil,mat,false);o.CastShadow=false;return o
  end
- p(model,"CityGround",Vector3.new(0,-10,0),Vector3.new(1100,1,1100),0x9fbba9,nil,Enum.Material.Grass,false)
+ box("CityGround",Vector3.new(0,-10,0),Vector3.new(1800,1,1800),0xadc4b2,Enum.Material.Grass)
+ for i=-4,4 do
+  box("Road",Vector3.new(i*150,-9.3,0),Vector3.new(19,.2,1400),0x6b7d8a)
+  box("Road",Vector3.new(0,-9.3,i*150),Vector3.new(1400,.2,19),0x6b7d8a)
+ end
+ for i=1,42 do
+  local angle=i*math.pi*2/42;local dist=265+rng:NextNumber(0,135);local height=rng:NextNumber(30,145);local x=math.cos(angle)*dist;local z=math.sin(angle)*dist;local w=rng:NextNumber(16,31);local d=rng:NextNumber(16,28)
+  box("Building",Vector3.new(x,height/2-9,z),Vector3.new(w,height,d),({0xb0c5d2,0xd1dce0,0x8ea5b8,0xadc0b6})[i%4+1],Enum.Material.Concrete)
+  box("Roof",Vector3.new(x,height-8.6,z),Vector3.new(w+1,.8,d+1),0xe4e8e7)
+  for _,a in ipairs({-1,1}) do box("WindowBand",Vector3.new(x+a*(w/2+.08),height*.48-9,z),Vector3.new(.14,height*.76,d*.72),0x718fa6);box("WindowBand",Vector3.new(x,height*.48-9,z+a*(d/2+.08)),Vector3.new(w*.72,height*.76,.14),0x718fa6) end
+  if i%3==0 then box("Penthouse",Vector3.new(x,height-5,z),Vector3.new(w*.48,6,d*.48),0xdbe4e6) end
+ end
 end
 return Tower
 </ProtectedString></Properties></Item><Item class="Script" referent="RBX41"><Properties><string name="Name">Main</string><ProtectedString name="Source">local Players=game:GetService("Players")
@@ -333,22 +381,25 @@ Tower.skyline(Workspace)
 -- The edit-time demo is removed only after the scripts have initialized.
 local preview=Workspace:FindFirstChild("StudioPreview");if preview then preview:Destroy() end
 status.Value="Loading your room..."
-Lighting.ClockTime=15.2;Lighting.Brightness=2.7;Lighting.GlobalShadows=true;Lighting.Ambient=Color3.fromRGB(115,125,145);Lighting.OutdoorAmbient=Color3.fromRGB(150,161,179)
+Lighting.ClockTime=14.4;Lighting.Brightness=2.4;Lighting.GlobalShadows=true;Lighting.Ambient=Color3.fromRGB(135,145,163);Lighting.OutdoorAmbient=Color3.fromRGB(169,181,198);Lighting.EnvironmentDiffuseScale=.35;Lighting.EnvironmentSpecularScale=.25;Lighting.ShadowSoftness=.35
 local atmosphere=Instance.new("Atmosphere");atmosphere.Density=.13;atmosphere.Haze=.65;atmosphere.Color=Color3.fromRGB(211,230,255);atmosphere.Parent=Lighting
-local correction=Instance.new("ColorCorrectionEffect");correction.Saturation=.09;correction.Contrast=.04;correction.Parent=Lighting
-local bloom=Instance.new("BloomEffect");bloom.Intensity=.15;bloom.Size=18;bloom.Threshold=1.4;bloom.Parent=Lighting
+local correction=Instance.new("ColorCorrectionEffect");correction.Saturation=.05;correction.Contrast=.025;correction.Parent=Lighting
+local bloom=Instance.new("BloomEffect");bloom.Intensity=.08;bloom.Size=12;bloom.Threshold=1.8;bloom.Parent=Lighting
 local function now() return Data.now() end
 local function allocate()
  local i=1;while slots[i] do i+=1 end;slots[i]=true;return i
 end
-local function notify(p,kind,amount) update:FireClient(p,{event=kind,amount=amount}) end
+local function notify(p,kind,amount,position) update:FireClient(p,{event=kind,amount=amount,position=position}) end
 local ascend
 local function send(p,v)
  if not v.world then return end
  local s=v.state;local h=v.house;local upgrades={}
+ if not v.upgrades or v.upgradeDirty then
+  for _,u in ipairs(Economy.Upgrades) do table.insert(upgrades,{key=u.key,name=u.name,desc=u.desc,level=s.levels[u.key],price=Economy.cost(u,s.levels[u.key])}) end
+  v.upgrades=upgrades;v.upgradeDirty=false
+ end
  if v.floorStat then v.floorStat.Value=s.level;v.cashStat.Value=math.floor(s.cash) end
- for _,u in ipairs(Economy.Upgrades) do table.insert(upgrades,{key=u.key,name=u.name,desc=u.desc,level=s.levels[u.key],price=Economy.cost(u,s.levels[u.key])}) end
- update:FireClient(p,{cash=s.cash,level=s.level,house=h.name,jobs=s.jobs,cleaned=s.cleaned,left=v.left,total=v.total,done=s.completed==true,rate=Economy.rate(s),auto=v.auto,combo=v.combo,upgrades=upgrades,nextHouse=Economy.house(s.level+1).name,bonus=math.ceil(h.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1)),target=v.target,studio=v.studio,offline=v.offline,charge=s.charge,bestCombo=s.bestCombo,contract=v.contract,contractPaid=s.contractPaid, milestone=Economy.milestone(s.level),ascending=v.ascending==true,altitude=(s.level-1)*Economy.FloorHeight})
+ update:FireClient(p,{cash=s.cash,level=s.level,house=h.name,jobs=s.jobs,cleaned=s.cleaned,left=v.left,total=v.total,done=s.completed==true,rate=Economy.rate(s),auto=v.auto,combo=v.combo,upgrades=v.upgrades,origin=v.world.origin,width=v.world.width,depth=v.world.depth,targetPosition=v.targetPosition,nextHouse=Economy.house(s.level+1).name,bonus=math.ceil(h.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1)),target=v.target,studio=v.studio,offline=v.offline,charge=s.charge,bestCombo=s.bestCombo,contract=v.contract,contractPaid=s.contractPaid, milestone=Economy.milestone(s.level),ascending=v.ascending==true,altitude=(s.level-1)*Economy.FloorHeight})
 end
 local function equipMop(character)
  if character:FindFirstChild('CleaningMop') then return end
@@ -395,7 +446,7 @@ local function clean(p,v,d,index,amount,t)
  d.hp=math.max(0,d.hp-amount*(d.stubborn and .65 or 1));v.state.remaining[index]=d.hp
  if d.hp&gt;0 then World.progress(d);return end
  World.clean(d);v.left-=1;v.combo=t-v.lastClean&lt;3.2 and v.combo+1 or 1;v.lastClean=t
- local s=v.state;local gain=math.ceil(v.house.pay*v.stats.pay*(1+math.min(1,(v.combo-1)*.04))*(d.rare and 4 or d.stubborn and 1.5 or 1));s.cash+=gain;s.cleaned+=1;s.charge=math.min(100,s.charge+(d.rare and 25 or 14));s.bestCombo=math.max(s.bestCombo,v.combo);notify(p,d.rare and "gold" or "coin",gain)
+ local s=v.state;local gain=math.ceil(v.house.pay*v.stats.pay*(1+math.min(1,(v.combo-1)*.04))*(d.rare and 4 or d.stubborn and 1.5 or 1));s.cash+=gain;s.cleaned+=1;s.charge=math.min(100,s.charge+(d.rare and 25 or 14));s.bestCombo=math.max(s.bestCombo,v.combo);notify(p,d.rare and "gold" or "coin",gain,d.position)
  if not s.contractPaid and v.total-v.left&gt;=v.contract.target then s.contractPaid=true;s.cash+=v.contract.reward;notify(p,"contract",v.contract.reward) end
  if v.left==0 then Economy.accrue(s,now());s.completed=true;s.jobs+=1;local bonus=math.ceil(v.house.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1));s.cash+=bonus;v.world.prompt.Enabled=true;notify(p,"complete",bonus);task.spawn(function() if sessions[p]==v and not v.closing then Data.save(v,false) end end) end
 end
@@ -405,12 +456,12 @@ local function step(p,v,dt,t)
  local s=v.state;Economy.accrue(s,now())
  local char=p.Character;local root=char and char:FindFirstChild("HumanoidRootPart");local hum=char and char:FindFirstChildOfClass("Humanoid")
  v.target=nil
- if v.marked and v.marked.model and v.marked.highlight then v.marked.highlight.Enabled=false end;v.marked=nil
+ v.targetPosition=nil
  if root and hum and hum.Health&gt;0 then
   local delta=root.Position-v.world.origin
   if math.abs(delta.X)&gt;v.world.width/2+2 or math.abs(delta.Z)&gt;v.world.depth/2+2 or delta.Y&lt; -8 or delta.Y&gt;30 then teleport(p,v)
   elseif not s.completed then
-   local d,i=nearest(v,root.Position,v.stats.range);if d then v.target=d.hp/d.max;v.marked=d;if d.highlight then d.highlight.Enabled=true end;if v.auto or t&lt;v.manualUntil then clean(p,v,d,i,v.stats.power*dt,t) end end
+   local d,i=nearest(v,root.Position,v.stats.range);if d then v.target=d.hp/d.max;v.targetPosition=d.position;if v.auto or t&lt;v.manualUntil then clean(p,v,d,i,v.stats.power*dt,t) end end
   end
  end
  if v.stats.bot&gt;0 and not s.completed then
@@ -470,7 +521,7 @@ action.OnServerEvent:Connect(function(p,kind,key)
  if kind=="auto" then v.auto=not v.auto
  elseif kind=="clean" then v.manualUntil=t+.45
  elseif kind=="buy" and type(key)=="string" then
-  if Economy.purchase(v.state,key,now()) then v.stats=Economy.stats(v.state.levels);local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid");if hum then hum.WalkSpeed=v.stats.speed end;local mop=p.Character and p.Character:FindFirstChild("CleaningMop");local head=mop and mop:FindFirstChild("MopHead");if head then head.Color=Color3.fromHSV((.49+v.state.levels.power*.037)%1,.7,.96) end;notify(p,"upgrade",0) end
+  if Economy.purchase(v.state,key,now()) then v.stats=Economy.stats(v.state.levels);v.upgradeDirty=true;local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid");if hum then hum.WalkSpeed=v.stats.speed end;local mop=p.Character and p.Character:FindFirstChild("CleaningMop");local head=mop and mop:FindFirstChild("MopHead");if head then head.Color=Color3.fromHSV((.49+v.state.levels.power*.037)%1,.7,.96) end;notify(p,"upgrade",0) end
  elseif kind=="next" and v.state.completed then ascend(p,v);return
  elseif kind=="sweep" and v.state.charge&gt;=100 and not v.state.completed then
   local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart");local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid");if not root or not hum or hum.Health&lt;=0 then return end
@@ -488,8 +539,8 @@ for _,p in ipairs(Players:GetPlayers()) do task.spawn(joined,p) end
 task.spawn(function()
  local last=os.clock();local elapsed=0
  while true do task.wait(.12);local t=os.clock();local dt=math.min(.25,t-last);last=t;elapsed+=dt
-  for p,v in pairs(sessions) do if not v.closing and not v.failed then local ok,err=pcall(step,p,v,dt,t);if not ok then status.Value='Gameplay error: '..tostring(err);warn(status.Value);v.failed=true end;if elapsed&gt;=.24 and not v.closing then send(p,v) end;if now()-v.lastSave&gt;=40 and not v.saving and not v.ascending then v.lastSave=now();task.spawn(function() if sessions[p]==v and not v.closing then Data.save(v,false) end end) end end end
-  if elapsed&gt;=.24 then elapsed=0 end
+  for p,v in pairs(sessions) do if not v.closing and not v.failed then local ok,err=pcall(step,p,v,dt,t);if not ok then status.Value='Gameplay error: '..tostring(err);warn(status.Value);v.failed=true end;if elapsed&gt;=.32 and not v.closing then send(p,v) end;if now()-v.lastSave&gt;=40 and not v.saving and not v.ascending then v.lastSave=now();task.spawn(function() if sessions[p]==v and not v.closing then Data.save(v,false) end end) end end end
+  if elapsed&gt;=.32 then elapsed=0 end
  end
 end)
 game:BindToClose(function()
@@ -501,6 +552,9 @@ local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local TweenService=game:GetService("TweenService")
 local UserInputService=game:GetService("UserInputService")
 local SoundService=game:GetService("SoundService")
+local RunService=game:GetService("RunService")
+local Lighting=game:GetService("Lighting")
+local Debris=game:GetService("Debris")
 local player=Players.LocalPlayer
 local remotes=ReplicatedStorage:WaitForChild("CleanRemotes",10)
 if not remotes then
@@ -508,7 +562,8 @@ if not remotes then
 end
 local action=remotes:WaitForChild("Action");local update=remotes:WaitForChild("Update")
 local gui=Instance.new("ScreenGui");gui.Name="CleanHUD";gui.ResetOnSpawn=false;gui.IgnoreGuiInset=false;gui.Parent=player:WaitForChild("PlayerGui")
-player.CameraMaxZoomDistance=90
+player.CameraMaxZoomDistance=130
+local overview=false;local currentView;local lowGraphics=false;local viewAngle=.85;local lastFrame=0;local frames=0;local lastFps=os.clock()
 gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
 local ink=Color3.fromRGB(32,47,64);local paper=Color3.fromRGB(250,252,255);local green=Color3.fromRGB(111,230,171);local gold=Color3.fromRGB(255,215,109);local blue=Color3.fromRGB(164,209,250);local mutedText=Color3.fromRGB(94,114,133)
 local function round(o,r) local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,r or 12);c.Parent=o end
@@ -540,6 +595,46 @@ local progress=label(job,"0% clean",UDim2.fromOffset(10,70),UDim2.new(1,-20,0,18
 local bonus=label(job,"",UDim2.fromOffset(10,89),UDim2.new(1,-20,0,18),12,mutedText)
 local contract=label(job,"",UDim2.fromOffset(10,110),UDim2.new(1,-20,0,18),11,mutedText)
 local altitude=label(job,"",UDim2.fromOffset(10,130),UDim2.new(1,-20,0,15),10,mutedText)
+local towerBtn=button(gui,"TOWER VIEW [V]",UDim2.new(1,-12,0,174),UDim2.fromOffset(154,35),blue);towerBtn.AnchorPoint=Vector2.new(1,0)
+local qualityBtn=button(gui,"GRAPHICS: HIGH",UDim2.new(1,-12,0,216),UDim2.fromOffset(154,31),paper);qualityBtn.AnchorPoint=Vector2.new(1,0)
+local perfLabel=label(gui,"",UDim2.new(1,-166,0,251),UDim2.fromOffset(154,20),11,ink);perfLabel.TextXAlignment=Enum.TextXAlignment.Right;perfLabel.TextStrokeColor3=paper;perfLabel.TextStrokeTransparency=.2
+local function setOverview(value)
+ overview=value;local cam=workspace.CurrentCamera;if not cam then return end
+ towerBtn.Text=overview and "PLAY VIEW [V]" or "TOWER VIEW [V]"
+ if overview then cam.CameraType=Enum.CameraType.Scriptable
+ else cam.CameraType=Enum.CameraType.Custom;local hum=player.Character and player.Character:FindFirstChildOfClass("Humanoid");if hum then cam.CameraSubject=hum end end
+end
+towerBtn.Activated:Connect(function() setOverview(not overview) end)
+qualityBtn.Activated:Connect(function()
+ lowGraphics=not lowGraphics;qualityBtn.Text=lowGraphics and "GRAPHICS: FAST" or "GRAPHICS: HIGH"
+ Lighting.GlobalShadows=not lowGraphics
+ for _,fx in ipairs(Lighting:GetChildren()) do if fx:IsA("BloomEffect") then fx.Enabled=not lowGraphics end end
+end)
+local localFX=Instance.new("Folder");localFX.Name="LocalCleaningEffects";localFX.Parent=workspace
+local marker=Instance.new("Part");marker.Name="CleaningTarget";marker.Shape=Enum.PartType.Cylinder;marker.Size=Vector3.new(.08,3.3,3.3);marker.Anchored=true;marker.CanCollide=false;marker.CanQuery=false;marker.CanTouch=false;marker.CastShadow=false;marker.Material=Enum.Material.Neon;marker.Color=Color3.fromRGB(107,236,187);marker.Transparency=1;marker.Parent=localFX
+local fxCount=0
+local function cleaningFX(position,goldMess,amount)
+ if typeof(position)~="Vector3" or fxCount&gt;=8 then return end
+ fxCount+=1
+ local p=Instance.new("Part");p.Size=Vector3.one*.1;p.Anchored=true;p.CanCollide=false;p.CanQuery=false;p.CanTouch=false;p.Transparency=1;p.Position=position+Vector3.new(0,.6,0);p.Parent=localFX
+ local em=Instance.new("ParticleEmitter");em.Texture="rbxasset://textures/particles/sparkles_main.dds";em.Rate=0;em.Lifetime=NumberRange.new(.25,.55);em.Speed=NumberRange.new(3,6);em.SpreadAngle=Vector2.new(160,160);em.Color=ColorSequence.new(goldMess and gold or green,Color3.new(1,1,1));em.Parent=p;em:Emit(lowGraphics and 5 or 12)
+ local tag=Instance.new("BillboardGui");tag.Size=UDim2.fromOffset(100,32);tag.StudsOffset=Vector3.new(0,1.2,0);tag.AlwaysOnTop=true;tag.MaxDistance=60;tag.Parent=p
+ local t=label(tag,"+$"..tostring(math.floor(amount)),UDim2.fromScale(0,0),UDim2.fromScale(1,1),19,goldMess and gold or green);t.TextXAlignment=Enum.TextXAlignment.Center;t.TextStrokeTransparency=.25;t.Font=Enum.Font.GothamBold
+ TweenService:Create(tag,TweenInfo.new(.65,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{StudsOffset=Vector3.new(0,3.5,0)}):Play();TweenService:Create(t,TweenInfo.new(.65),{TextTransparency=1,TextStrokeTransparency=1}):Play()
+ Debris:AddItem(p,.8);task.delay(.8,function() fxCount=math.max(0,fxCount-1) end)
+end
+RunService.RenderStepped:Connect(function(dt)
+ frames+=1;local now=os.clock();if now-lastFps&gt;=1 then perfLabel.Text=math.floor(frames/(now-lastFps)+.5).." FPS";frames=0;lastFps=now end
+ local v=currentView;local cam=workspace.CurrentCamera
+ if v and v.targetPosition and not overview then marker.CFrame=CFrame.new(v.targetPosition+Vector3.new(0,.06,0))*CFrame.Angles(0,0,math.pi/2);marker.Transparency=.78+.08*math.sin(now*6) else marker.Transparency=1 end
+ if overview and cam and v and v.origin then
+  if UserInputService:IsKeyDown(Enum.KeyCode.Left) or UserInputService:IsKeyDown(Enum.KeyCode.A) then viewAngle-=dt*.8 end
+  if UserInputService:IsKeyDown(Enum.KeyCode.Right) or UserInputService:IsKeyDown(Enum.KeyCode.D) then viewAngle+=dt*.8 end
+  local floors=math.min(4,(v.level-1)%256);local center=v.origin-Vector3.new(0,floors*12,0);local distance=math.max(v.width or 72,v.depth or 54)*1.35+floors*12
+  local target=CFrame.lookAt(center+Vector3.new(math.sin(viewAngle)*distance,35+floors*9,math.cos(viewAngle)*distance),center)
+  cam.CFrame=cam.CFrame:Lerp(target,1-math.exp(-dt*9))
+ end
+end)
 local shop=panel(gui,UDim2.fromScale(.5,.5),UDim2.new(.88,0,.76,0));shop.AnchorPoint=Vector2.new(.5,.5);shop.Visible=false;shop.ZIndex=5
 local shopConstraint=Instance.new("UISizeConstraint");shopConstraint.MaxSize=Vector2.new(430,460);shopConstraint.Parent=shop
 label(shop,"UPGRADE SHOP",UDim2.fromOffset(12,9),UDim2.new(1,-65,0,30),20).ZIndex=6
@@ -592,10 +687,11 @@ local liftOverlay=Instance.new("Frame");liftOverlay.Size=UDim2.fromScale(1,1);li
 local liftLabel=label(liftOverlay,"ASCENDING",UDim2.new(.1,0,.43,0),UDim2.new(.8,0,0,52),32,Color3.new(1,1,1));liftLabel.TextXAlignment=Enum.TextXAlignment.Center;liftLabel.ZIndex=31
 update.OnClientEvent:Connect(function(v)
  if v.event then
-  if v.event=="ascend" then liftOverlay.Visible=true;liftLabel.Text="FLOOR "..money(v.amount);liftOverlay.BackgroundTransparency=.85;TweenService:Create(liftOverlay,TweenInfo.new(.2),{BackgroundTransparency=.4}):Play();task.delay(1.3,function() TweenService:Create(liftOverlay,TweenInfo.new(.25),{BackgroundTransparency=1}):Play();task.wait(.26);liftOverlay.Visible=false end) end
+  if v.position and (v.event=="coin" or v.event=="gold") then cleaningFX(v.position,v.event=="gold",v.amount) end
+  if v.event=="ascend" then setOverview(false);liftOverlay.Visible=true;liftLabel.Text="FLOOR "..money(v.amount);liftOverlay.BackgroundTransparency=.85;TweenService:Create(liftOverlay,TweenInfo.new(.2),{BackgroundTransparency=.4}):Play();task.delay(1.3,function() TweenService:Create(liftOverlay,TweenInfo.new(.25),{BackgroundTransparency=1}):Play();task.wait(.26);liftOverlay.Visible=false end) end
   play(v.event);toastId+=1;local id=toastId;local messages={upgrade="UPGRADE PURCHASED!",complete="FLOOR COMPLETE! +$"..money(v.amount),gold="GOLDEN MESS! +$"..money(v.amount),contract="CONTRACT COMPLETE! +$"..money(v.amount),sweep="POWER SWEEP!",ascend="ASCENDING TO FLOOR "..money(v.amount)};toast.Text=messages[v.event] or ("+$"..money(v.amount));toast.TextColor3=v.event=="gold" and gold or green;toast.TextTransparency=0;task.delay(1.2,function() if toastId==id then toast.Text="" end end);return
  end
- current=v;startup.Visible=false;tip.Visible=v.level==1 and v.cleaned&lt;6 and not v.done;cash.Text="$"..money(v.cash);income.Text=string.format("+$%.2f/sec passive",v.rate);count.Text=money(v.cleaned).." messes | Best x"..tostring(v.bestCombo or 0);level.Text="FLOOR "..v.level..(v.milestone and " / MILESTONE" or "");title.Text=v.house;altitude.Text="Altitude: "..money(v.altitude or 0).." studs"
+ current=v;currentView=v;startup.Visible=false;tip.Visible=v.level==1 and v.cleaned&lt;6 and not v.done;cash.Text="$"..money(v.cash);income.Text=string.format("+$%.2f/sec passive",v.rate);count.Text=money(v.cleaned).." messes | Best x"..tostring(v.bestCombo or 0);level.Text="FLOOR "..v.level..(v.milestone and " / MILESTONE" or "");title.Text=v.house;altitude.Text="Altitude: "..money(v.altitude or 0).." studs"
  local pct=v.total&gt;0 and (v.total-v.left)/v.total or 1;if pct~=lastPct or lastFloor~=v.level then lastPct=pct;lastFloor=v.level;TweenService:Create(fill,TweenInfo.new(.16),{Size=UDim2.fromScale(pct,1)}):Play() end;progress.Text=string.format("%d%% clean • %d/%d",math.floor(pct*100+.5),v.total-v.left,v.total);bonus.Text="Completion: $"..money(v.bonus);local ct=v.contract;contract.Text=ct and (v.contractPaid and "Contract completed" or ("Contract: "..math.min(v.total-v.left,ct.target).."/"..ct.target.."  +$"..money(ct.reward))) or "";sweepBtn.Text=(v.charge or 0)&gt;=100 and "POWER SWEEP [Q]" or ("POWER SWEEP "..math.floor(v.charge or 0).."%");sweepBtn.BackgroundColor3=(v.charge or 0)&gt;=100 and gold or blue;auto.Text=v.auto and "AUTO CLEAN: ON" or "AUTO CLEAN: OFF";auto.BackgroundColor3=v.auto and green or paper
  target.Text=v.target and ('CLEANING '..math.floor((1-v.target)*100)..'%') or '';combo.Text=v.combo&gt;=2 and tostring(v.combo).." CLEAN STREAK!" or "";complete.Visible=v.done and not v.ascending;heading.Text="FLOOR "..v.level.." COMPLETE!";nextText.Text="Next: "..v.nextHouse;rewardText.Text=v.milestone and "Milestone bonus: 2x reward!" or "Your company keeps earning offline."
  for _,u in ipairs(v.upgrades) do local r=rows[u.key] or rowFor(u);r.level.Text="LEVEL "..u.level;r.buy.Text="$"..money(u.price);r.buy.BackgroundColor3=v.cash&gt;=u.price and green or Color3.fromRGB(200,209,218);r.buy.Active=v.cash&gt;=u.price end
@@ -604,7 +700,7 @@ update.OnClientEvent:Connect(function(v)
 end)
 UserInputService.InputBegan:Connect(function(input,processed)
  if processed then return end
- if input.KeyCode==Enum.KeyCode.B then shop.Visible=not shop.Visible elseif input.KeyCode==Enum.KeyCode.E then action:FireServer("clean") elseif input.KeyCode==Enum.KeyCode.Q then action:FireServer("sweep") end
+ if input.KeyCode==Enum.KeyCode.B then shop.Visible=not shop.Visible elseif input.KeyCode==Enum.KeyCode.E then action:FireServer("clean") elseif input.KeyCode==Enum.KeyCode.Q then action:FireServer("sweep") elseif input.KeyCode==Enum.KeyCode.V then setOverview(not overview) end
 end)
 task.spawn(function() while not current do action:FireServer("ready");task.wait(1) end end)
 
@@ -617,7 +713,8 @@ local function responsive()
  wallet.Size=UDim2.fromOffset(small and math.min(160,width*.45) or 208,119);job.Size=UDim2.fromOffset(small and math.min(185,width*.49) or 244,151)
  upgradesBtn.Size=UDim2.fromOffset(small and 126 or 154,38);auto.Size=UDim2.fromOffset(small and 126 or 154,35);soundBtn.Size=UDim2.fromOffset(small and 126 or 154,31);returnBtn.Size=UDim2.fromOffset(small and 126 or 154,31)
  tip.Size=UDim2.fromOffset(math.min(370,width-20),20);tip.Position=UDim2.new(.5,-math.min(370,width-20)/2,1,-117)
- if small and height&lt;420 then soundBtn.Visible=false;returnBtn.Visible=false else soundBtn.Visible=true;returnBtn.Visible=true end
+ towerBtn.Size=UDim2.fromOffset(small and 126 or 154,35);qualityBtn.Size=UDim2.fromOffset(small and 126 or 154,31)
+ if small and height&lt;420 then soundBtn.Visible=false;returnBtn.Visible=false;perfLabel.Visible=false else soundBtn.Visible=true;returnBtn.Visible=true;perfLabel.Visible=true end
 end
 if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(responsive) end;responsive()
 </ProtectedString></Properties></Item></Item></Item></Item><Item class="StarterGui" referent="RBX48"><Properties><string name="Name">StarterGui</string></Properties></Item><Item class="Players" referent="RBX49"><Properties><string name="Name">Players</string></Properties></Item></roblox>

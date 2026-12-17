@@ -54,7 +54,7 @@ function Tower.skyline(parent)
  local function box(name,pos,size,hex,mat)
   local o=p(model,name,pos,size,hex,nil,mat,false);o.CastShadow=false;return o
  end
- box("CityGround",Vector3.new(0,-10,0),Vector3.new(2400,1,2400),0xadc4b2,Enum.Material.Grass)
+ box("CityGround",Vector3.new(0,-10,0),Vector3.new(1800,1,1800),0xadc4b2,Enum.Material.Grass)
  for i=-4,4 do
   box("Road",Vector3.new(i*150,-9.3,0),Vector3.new(19,.2,1400),0x6b7d8a)
   box("Road",Vector3.new(0,-9.3,i*150),Vector3.new(1400,.2,19),0x6b7d8a)
