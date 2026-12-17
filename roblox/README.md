@@ -23,3 +23,8 @@ Web progress is separate. This port needs Roblox Studio playtesting, live DataSt
 
 ## Startup troubleshooting
 The place includes a static furnished preview and a permanent spawn platform. Press F5 to generate the actual room. Startup errors are displayed in the HUD. F9 opens the Developer Console during Play; the Studio Output panel is also available from the View tab or Window menu, depending on Studio version. If the place import fails, paste the complete Install.lua into the edit-mode Command Bar.
+
+## Skyscraper update
+- Every floor is 18 studs higher than the previous floor in a tower sector. Finish cleaning and use the elevator (F or HUD). Six completed floors remain as lightweight architectural shells; the current floor has full detail. At every 256th floor the tower re-bases its physical coordinates to avoid engine precision loss, but the saved floor number, difficulty, income and displayed altitude continue increasing. Older rooms are not individually walkable.
+- Gold dirt pays 4x, purple stains are tougher and pay 1.5x. Half-floor contracts and every fifth floor milestone add deterministic rewards. Clean messes to charge Q / Power Sweep, which cleans nearby targets. Upgrades remain uncapped. Passive income uses server wall time and is independent of session duration.
+- Native avatar controls, improved responsive HUD, city skyline, glazed railings, floor trims, and a floor leaderboard. No paid purchases are configured. No user-supplied asset IDs are needed.

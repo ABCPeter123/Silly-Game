@@ -40,6 +40,7 @@ local ascend
 local function send(p,v)
  if not v.world then return end
  local s=v.state;local h=v.house;local upgrades={}
+ if v.floorStat then v.floorStat.Value=s.level;v.cashStat.Value=math.floor(s.cash) end
  for _,u in ipairs(Economy.Upgrades) do table.insert(upgrades,{key=u.key,name=u.name,desc=u.desc,level=s.levels[u.key],price=Economy.cost(u,s.levels[u.key])}) end
  update:FireClient(p,{cash=s.cash,level=s.level,house=h.name,jobs=s.jobs,cleaned=s.cleaned,left=v.left,total=v.total,done=s.completed==true,rate=Economy.rate(s),auto=v.auto,combo=v.combo,upgrades=upgrades,nextHouse=Economy.house(s.level+1).name,bonus=math.ceil(h.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1)),target=v.target,studio=v.studio,offline=v.offline,charge=s.charge,bestCombo=s.bestCombo,contract=v.contract,contractPaid=s.contractPaid, milestone=Economy.milestone(s.level),ascending=v.ascending==true,altitude=(s.level-1)*Economy.FloorHeight})
 end
@@ -57,7 +58,7 @@ end
 local function teleport(p,v)
  local character=p.Character;if not character or not v.world then return end
  local hum=character:FindFirstChildOfClass("Humanoid");if hum then hum.WalkSpeed=v.stats.speed end
- equipMop(character);character:PivotTo(CFrame.new(v.world.spawn));local root=character:FindFirstChild("HumanoidRootPart");if root then root.AssemblyLinearVelocity=Vector3.zero end
+ equipMop(character);local mop=character:FindFirstChild("CleaningMop");if mop then local head=mop:FindFirstChild("MopHead");if head then head.Color=Color3.fromHSV((.49+v.state.levels.power*.037)%1,.7,.96) end end;character:PivotTo(CFrame.new(v.world.spawn));local root=character:FindFirstChild("HumanoidRootPart");if root then root.AssemblyLinearVelocity=Vector3.zero end
 end
 local function build(p,v,ride)
  local previous=v.world
@@ -85,7 +86,7 @@ local function nearest(v,pos,range)
 end
 local function clean(p,v,d,index,amount,t)
  if not d or d.hp<=0 or v.state.completed then return end
- d.hp=math.max(0,d.hp-amount);v.state.remaining[index]=d.hp
+ d.hp=math.max(0,d.hp-amount*(d.stubborn and .65 or 1));v.state.remaining[index]=d.hp
  if d.hp>0 then World.progress(d);return end
  World.clean(d);v.left-=1;v.combo=t-v.lastClean<3.2 and v.combo+1 or 1;v.lastClean=t
  local s=v.state;local gain=math.ceil(v.house.pay*v.stats.pay*(1+math.min(1,(v.combo-1)*.04))*(d.rare and 4 or d.stubborn and 1.5 or 1));s.cash+=gain;s.cleaned+=1;s.charge=math.min(100,s.charge+(d.rare and 25 or 14));s.bestCombo=math.max(s.bestCombo,v.combo);notify(p,d.rare and "gold" or "coin",gain)
@@ -117,7 +118,7 @@ local function step(p,v,dt,t)
 end
 ascend=function(p,v)
  if not v or v.closing or v.failed or v.ascending or not v.state.completed then return end
- v.ascending=true;local s=v.state;local oldLevel=s.level;local oldRemaining=s.remaining;local oldContract=s.contractPaid;local oldWorld=v.world
+ v.ascending=true;local s=v.state;local oldLevel=s.level;local oldRemaining=s.remaining;local oldContract=s.contractPaid
  local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
  if root then root.Anchored=true end
  notify(p,"ascend",oldLevel+1)
@@ -139,6 +140,9 @@ end
 local function joined(p)
  local ok,v,err=pcall(Data.load,p);if not ok then status.Value='Save load error: '..tostring(v);warn(status.Value);return end;if not v then if p.Parent then p:Kick(err) end;return end
  if not p.Parent then Data.save(v,true);return end
+ local leaderboard=Instance.new("Folder");leaderboard.Name="leaderstats";leaderboard.Parent=p
+ v.floorStat=Instance.new("IntValue");v.floorStat.Name="Floor";v.floorStat.Value=v.state.level;v.floorStat.Parent=leaderboard
+ v.cashStat=Instance.new("NumberValue");v.cashStat.Name="Cash";v.cashStat.Value=math.floor(v.state.cash);v.cashStat.Parent=leaderboard
  v.slot=allocate();v.auto=true;v.manualUntil=0;v.lastAction=0;v.lastSave=now();sessions[p]=v
  p.CharacterAdded:Connect(function(char) char:WaitForChild("HumanoidRootPart",10);task.defer(function() if sessions[p]==v then teleport(p,v) end end) end)
  local ok,err=pcall(build,p,v)
@@ -160,10 +164,10 @@ action.OnServerEvent:Connect(function(p,kind,key)
  if kind=="auto" then v.auto=not v.auto
  elseif kind=="clean" then v.manualUntil=t+.45
  elseif kind=="buy" and type(key)=="string" then
-  if Economy.purchase(v.state,key,now()) then v.stats=Economy.stats(v.state.levels);local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid");if hum then hum.WalkSpeed=v.stats.speed end;notify(p,"upgrade",0) end
+  if Economy.purchase(v.state,key,now()) then v.stats=Economy.stats(v.state.levels);local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid");if hum then hum.WalkSpeed=v.stats.speed end;local mop=p.Character and p.Character:FindFirstChild("CleaningMop");local head=mop and mop:FindFirstChild("MopHead");if head then head.Color=Color3.fromHSV((.49+v.state.levels.power*.037)%1,.7,.96) end;notify(p,"upgrade",0) end
  elseif kind=="next" and v.state.completed then ascend(p,v);return
  elseif kind=="sweep" and v.state.charge>=100 and not v.state.completed then
-  local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart");if not root then return end
+  local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart");local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid");if not root or not hum or hum.Health<=0 then return end
   local delta=root.Position-v.world.origin;if math.abs(delta.X)>v.world.width/2 or math.abs(delta.Z)>v.world.depth/2 or delta.Y<0 or delta.Y>15 then return end
   local found=false;for _,d in ipairs(v.world.dirt) do if d.hp>0 and (Vector3.new(d.position.X-root.Position.X,0,d.position.Z-root.Position.Z)).Magnitude<=v.stats.sweepRadius then found=true;break end end
   if not found then return end

@@ -55,24 +55,33 @@ Economy.Themes = {
  {"Power Gym","gym",0xb9d6ee,0xef776a},{"Grand Hotel","hotel",0xf9e4b5,0xa38bd0},
  {"Beach Club","beach",0xfce2b4,0x36b8c6},{"Space Museum","museum",0xb6c8eb,0x7586eb}
 }
+Economy.FloorHeight=18
+Economy.SectorFloors=256
+function Economy.floorY(level) return 25+((level-1)%Economy.SectorFloors)*Economy.FloorHeight end
+function Economy.milestone(level) return level%5==0 end
+function Economy.contract(level,count)
+ local target=math.max(1,math.floor(count*.5))
+ return {target=target, reward=math.ceil(30*(1+(level-1)*.1)^2.25)}
+end
 Economy.Upgrades = {
  {key="power",name="Mega mop",desc="Clean faster",base=35,step=1.5,curve=2.1},
  {key="speed",name="Speedy shoes",desc="Move faster",base=50,step=1.35,curve=2.2},
  {key="range",name="Big bubbles",desc="Wider cleaning radius",base=65,step=1.4,curve=2.2},
  {key="pay",name="Better tips",desc="More cash per mess",base=90,step=1.6,curve=2.25},
  {key="bot",name="Robot vacuum",desc="Automatically cleans",base=150,step=1.7,curve=2.25},
- {key="business",name="Cleaning company",desc="Earn even while offline",base=120,step=1.9,curve=2.35}
+ {key="business",name="Cleaning company",desc="Earn even while offline",base=120,step=1.9,curve=2.35},
+ {key="sweep",name="Power sweep",desc="Stronger charged area clean",base=75,step=1.45,curve=2.1}
 }
 function Economy.house(level)
  local l=math.max(1,math.floor(level));local tier=math.floor((l-1)/#Economy.Themes);local t=Economy.Themes[(l-1)%#Economy.Themes+1];local scale=1+(l-1)*.10
- return {level=l,tier=tier,name=t[1]..(tier>0 and " • "..(tier+1) or ""),kind=t[2],color=t[3],accent=t[4],count=math.min(108,24+math.floor((l-1)*3.2)),hp=scale^1.65,pay=math.ceil(8*scale^2.25),bonus=math.ceil(80*scale^2.65),width=24+math.min(8,math.floor((l-1)/5)*2),depth=18+math.min(6,math.floor((l-1)/7)*2),seed=(l%2147483647)*7919%2147483647}
+ return {level=l,tier=tier,name=t[1]..(tier>0 and " - "..(tier+1) or ""),kind=t[2],color=t[3],accent=t[4],count=math.min(108,24+math.floor((l-1)*3.2)),hp=scale^1.65,pay=math.ceil(8*scale^2.25),bonus=math.ceil(80*scale^2.65),width=24+math.min(8,math.floor((l-1)/5)*2),depth=18+math.min(6,math.floor((l-1)/7)*2),seed=(l%2147483647)*7919%2147483647}
 end
 function Economy.fresh(now)
- return {version=1,cash=0,cleaned=0,jobs=0,level=1,levels={power=0,speed=0,range=0,pay=0,bot=0,business=0},updatedAt=now,passiveEarned=0}
+ return {version=1,cash=0,cleaned=0,jobs=0,level=1,levels={power=0,speed=0,range=0,pay=0,bot=0,business=0,sweep=0},updatedAt=now,passiveEarned=0,charge=0,contractPaid=false,bestCombo=0}
 end
 function Economy.cost(u,l) return math.ceil(u.base*(1+u.step*l)^u.curve) end
 function Economy.stats(l)
- return {power=1.5*(1+.52*l.power)^1.6,speed=16+18*(1-math.exp(-l.speed*.11)),range=(1.7+6*(1-math.exp(-l.range*.085)))*3,pay=1+l.pay*.35,bot=l.bot>0 and .55*(1+.65*(l.bot-1))^1.65 or 0}
+ return {power=2.2*(1+.52*l.power)^1.6,speed=19+18*(1-math.exp(-l.speed*.11)),range=(1.7+6*(1-math.exp(-l.range*.085)))*3,pay=1+l.pay*.35,bot=l.bot>0 and .55*(1+.65*(l.bot-1))^1.65 or 0,sweep=2.2*(1+.42*(l.sweep or 0))^1.6,sweepRadius=12+math.min(16,(l.sweep or 0)*.7)}
 end
 function Economy.rate(s) return .25+s.jobs*.18+1.1*s.levels.business^1.45 end
 function Economy.accrue(s,now)
@@ -95,7 +104,7 @@ function Economy.normalize(raw,now)
  if type(raw.levels)=="table" then for k in pairs(s.levels) do s.levels[k]=math.floor(num(raw.levels[k],0,0)) end end
  s.updatedAt=num(raw.updatedAt,now,0)
  if type(raw.remaining)=="table" then s.remaining={};for i=1,Economy.house(s.level).count do s.remaining[i]=num(raw.remaining[i],-1,-1) end end
- s.completed=raw.completed==true
+ s.completed=raw.completed==true;s.contractPaid=raw.contractPaid==true;s.charge=math.clamp(num(raw.charge,0,0),0,100);s.bestCombo=math.floor(num(raw.bestCombo,0,0))
  return s
 end
 return Economy
@@ -158,6 +167,7 @@ return Data
 add(server,"ModuleScript","World",[[local TweenService=game:GetService("TweenService")
 local Debris=game:GetService("Debris")
 local World={}
+
 local SCALE=3
 local function color(hex) return Color3.fromRGB(bit32.extract(hex,16,8),bit32.extract(hex,8,8),bit32.extract(hex,0,8)) end
 local function part(parent,name,pos,size,c,shape,material,collide)
@@ -176,6 +186,7 @@ local plans={
  museum={{"exhibit",-7,-4},{"exhibit",7,-4},{"exhibit",-7,3},{"exhibit",7,3},{"rocket",0,-5},{"bench",0,5}}
 }
 local footprints={sofa={3.5,1.7},table={2.8,2.8},kitchen={6.8,1.4},bed={3.2,4},tv={2.2,1},counter={5,1.5},shelf={2.3,1},arcade={1.4,1.5},airhockey={3.2,1.8},desk={3,2.5},car={3.3,5.2},tires={1.5,1.5},planter={2.8,2.2},fountain={2.8,2.8},bench={2.8,1},treadmill={1.8,3.3},weights={2.2,1.5},lounge={1.6,3.2},umbrella={1.4,1.4},exhibit={2.2,2.2},rocket={2.3,2.3},plant={.8,.8}}
+World.part=part
 local function props(parent,origin,x,z,kind,c,flip)
  local function b(dx,y,dz,w,h,d,hex,solid,material) return part(parent,kind,origin+Vector3.new((x+dx)*SCALE,y*SCALE,(z+dz*flip)*SCALE),Vector3.new(w,h,d)*SCALE,hex or c,nil,material,solid) end
  local function ball(dx,y,dz,r,hex) return part(parent,kind,origin+Vector3.new((x+dx)*SCALE,y*SCALE,(z+dz*flip)*SCALE),Vector3.one*r*2*SCALE,hex or c,Enum.PartType.Ball,nil,false) end
@@ -209,8 +220,28 @@ function World.build(parent,origin,h,remaining)
  local floorColors={0xe4c79d,0xdde7eb,0xe6d7c5,0xd3d4e9};if h.kind=="arcade" then floorColors={0x66618b,0x77759a,0x575571,0x696b96} elseif h.kind=="garden" then floorColors={0xc9dec0,0xdce8c9,0xe3c59c,0xc5d5b8} end
  for ix=0,1 do for iz=0,1 do part(root,"Floor",origin+Vector3.new((ix-.5)*w*SCALE/2,-.5,(iz-.5)*d*SCALE/2),Vector3.new(w*SCALE/2,1,d*SCALE/2),floorColors[ix*2+iz+1],nil,ix==0 and Enum.Material.WoodPlanks or Enum.Material.SmoothPlastic) end end
  for _,a in ipairs({-1,1}) do part(root,"Rim",origin+Vector3.new(a*w*SCALE/2,.65,0),Vector3.new(.7,1.3,d*SCALE),h.color);part(root,"Rim",origin+Vector3.new(0,.65,a*d*SCALE/2),Vector3.new(w*SCALE,1.3,.7),h.color) end
+ -- Architectural details use lightweight anchored primitives.
+ local trim=0x344f67;local W,D=w*SCALE,d*SCALE
+ part(root,"Slab",origin+Vector3.new(0,-1.15,0),Vector3.new(W+2,.7,D+2),trim)
+ for _,a in ipairs({-1,1}) do
+  local rail=part(root,"GlassRail",origin+Vector3.new(a*(W/2-.18),2.15,0),Vector3.new(.24,3.1,D),0x91cfe1,nil,Enum.Material.Glass,false);rail.Transparency=.56
+  local rail2=part(root,"GlassRail",origin+Vector3.new(0,2.15,a*(D/2-.18)),Vector3.new(W,3.1,.24),0x91cfe1,nil,Enum.Material.Glass,false);rail2.Transparency=.56
+  part(root,"RailCap",origin+Vector3.new(a*W/2,3.65,0),Vector3.new(.5,.25,D),trim,nil,Enum.Material.Metal,false)
+  part(root,"RailCap",origin+Vector3.new(0,3.65,a*D/2),Vector3.new(W,.25,.5),trim,nil,Enum.Material.Metal,false)
+  for _,z in ipairs({-D/2,D/2}) do part(root,"CornerColumn",origin+Vector3.new(a*W/2,4,z),Vector3.new(1.1,8,1.1),trim,nil,Enum.Material.Metal,false) end
+ end
+ -- Patterned flooring and rugs. Thin strips avoid z-fighting.
+ for i=-2,2 do
+  part(root,"FloorInlay",origin+Vector3.new(i*W/6,.022,0),Vector3.new(.065,.035,D-2),0xc0b8a5,nil,nil,false)
+ end
+ for _,z in ipairs({-D/4,D/4}) do part(root,"AccentRug",origin+Vector3.new(0,.035,z),Vector3.new(11,.05,7),h.accent,nil,Enum.Material.Fabric,false) end
  -- Short open walls preserve the overhead camera and native avatar movement.
  for i=-1,1 do local x=i*w*SCALE/3;part(root,"Wall",origin+Vector3.new(x,3.25,-d*SCALE/2),Vector3.new(w*SCALE/3-.12,6.5,.5),h.color);part(root,"Window",origin+Vector3.new(x,4,-d*SCALE/2+.3),Vector3.new(7,3,.2),0x98d9ef,nil,Enum.Material.Glass,false) end
+ for _,x in ipairs({-W/3,0,W/3}) do
+  part(root,"WindowFrame",origin+Vector3.new(x,5.7,-D/2+.45),Vector3.new(8,.24,.45),trim,nil,nil,false)
+  part(root,"WindowFrame",origin+Vector3.new(x,2.3,-D/2+.45),Vector3.new(8,.24,.45),trim,nil,nil,false)
+  part(root,"WindowMullion",origin+Vector3.new(x,4,-D/2+.55),Vector3.new(.2,3.4,.35),0xf0f6f9,nil,nil,false)
+ end
  local mx=h.tier%2==1 and -1 or 1;local mz=math.floor(h.tier/2)%2==1 and -1 or 1
  local function add(kind,x,z)
   local f=footprints[kind];table.insert(obs,{x=x,z=z,w=f[1],d=f[2]});props(root,origin,x,z,kind,h.accent,mz)
@@ -224,17 +255,45 @@ function World.build(parent,origin,h,remaining)
  local points={};for i=1,h.count do
   local x,z,found;for _=1,1000 do x=rng:NextNumber(-w/2+1,w/2-1);z=rng:NextNumber(-d/2+1,d/2-1);found=not blocked(x,z,.65);if found then for _,p in ipairs(points) do if (x-p[1])^2+(z-p[2])^2<.72^2 then found=false;break end end end;if found then break end end
   local hp=h.hp*rng:NextNumber(.75,1.25);local kind=rng:NextInteger(1,4)
+  local rare=(i%13==0);local stubborn=(i%7==0 and not rare)
   if found then
    table.insert(points,{x,z});local left=remaining and remaining[i];if type(left)~="number" or left<0 then left=hp end;left=math.clamp(left,0,hp)
    local position=origin+Vector3.new(x*SCALE,.15,z*SCALE);local model=Instance.new("Model");model.Name="Mess_"..i;model.Parent=root
    local stain=part(model,"Stain",position,Vector3.new(.10,2.6,2.6),0xa67a53,Enum.PartType.Cylinder,nil,false);stain.CFrame*=CFrame.Angles(0,0,math.pi/2)
    local mesh=part(model,"Trash",position+Vector3.new(0,.55,0),kind==2 and Vector3.new(.8,1.2,.8) or Vector3.new(1.25,.85,1.1),({0x947657,0x75abe8,0xffe6ba,0x48596a})[kind],(kind==1 or kind==4) and Enum.PartType.Ball or nil,nil,false)
+   if rare then
+    local tag=Instance.new("BillboardGui");tag.Name="GoldTag";tag.Size=UDim2.fromOffset(75,22);tag.StudsOffset=Vector3.new(0,1.65,0);tag.MaxDistance=36;tag.AlwaysOnTop=false;tag.Parent=mesh
+    local label=Instance.new("TextLabel");label.Size=UDim2.fromScale(1,1);label.BackgroundTransparency=1;label.Text="4x CASH";label.Font=Enum.Font.GothamBold;label.TextScaled=true;label.TextColor3=Color3.fromRGB(255,218,83);label.TextStrokeTransparency=.25;label.Parent=tag
+    mesh.Color=Color3.fromRGB(255,200,60);mesh.Material=Enum.Material.Neon
+    local gl=Instance.new("PointLight");gl.Color=mesh.Color;gl.Range=6;gl.Brightness=.65;gl.Parent=mesh
+   elseif stubborn then mesh.Color=Color3.fromRGB(115,82,150);mesh.Material=Enum.Material.Slate end
+   if kind==2 then
+    local cap=part(model,"BottleCap",mesh.Position+Vector3.new(0,.69,0),Vector3.new(.48,.25,.48),0xf4f5fa,nil,nil,false)
+   elseif kind==3 then
+    mesh.CFrame*=CFrame.Angles(0,i*.71,.2);part(model,"Paper",mesh.Position+Vector3.new(.45,-.15,.1),Vector3.new(.9,.14,.8),0xfff4d6,nil,nil,false)
+   elseif kind==4 then
+    part(model,"BagTie",mesh.Position+Vector3.new(0,.58,0),Vector3.new(.3,.3,.3),0x344356,nil,nil,false)
+   end
+   local hi=Instance.new("Highlight");hi.Name="DirtOutline";hi.Adornee=model;hi.FillTransparency=1;hi.OutlineColor=rare and Color3.fromRGB(255,213,75) or Color3.fromRGB(255,244,215);hi.OutlineTransparency=.35;hi.DepthMode=Enum.HighlightDepthMode.Occluded;hi.Enabled=false;hi.Parent=model
    if left<=0 then model:Destroy() end
-   dirt[i]={hp=left,max=hp,position=position,model=left>0 and model or nil,mesh=mesh}
+   dirt[i]={hp=left,max=hp,position=position,model=left>0 and model or nil,mesh=mesh,rare=rare,stubborn=stubborn,highlight=hi,baseSize=mesh.Size}
   else dirt[i]={hp=0,max=hp,position=origin} end
  end
  local sx,sz=0,d/2-1.7;for _=1,150 do if not blocked(sx,sz,.75) then break end;sx=rng:NextNumber(-w/2+1,w/2-1);sz=rng:NextNumber(-d/2+1,d/2-1) end
- return {root=root,dirt=dirt,spawn=origin+Vector3.new(sx*SCALE,5,sz*SCALE),origin=origin,width=w*SCALE,depth=d*SCALE}
+ -- Lift access and a physical floor-number sign.
+ local liftPos=origin+Vector3.new(0,.25,D/2-2.4)
+ local lift=part(root,"LiftPad",liftPos,Vector3.new(8,.5,4),0x51c5a2,nil,Enum.Material.Neon,false)
+ for _,a in ipairs({-1,1}) do part(root,"LiftFrame",liftPos+Vector3.new(a*4.1,3,1.6),Vector3.new(.65,6,.65),0x334e65,nil,Enum.Material.Metal,false) end
+ part(root,"LiftHeader",liftPos+Vector3.new(0,6.1,1.6),Vector3.new(8.8,.45,.65),0x334e65,nil,Enum.Material.Metal,false)
+ local lamp=part(root,"LiftLight",liftPos+Vector3.new(0,5.7,1.6),Vector3.new(7,.16,.4),0x80f6ce,nil,Enum.Material.Neon,false)
+ local sign=part(root,"LiftSign",liftPos+Vector3.new(0,3,1.8),Vector3.new(7,2,.3),0x243b55,nil,nil,false)
+ local board=Instance.new("SurfaceGui");board.Face=Enum.NormalId.Front;board.CanvasSize=Vector2.new(420,120);board.Parent=sign
+ local text=Instance.new("TextLabel");text.Size=UDim2.fromScale(1,1);text.BackgroundTransparency=1;text.Font=Enum.Font.GothamBold;text.TextScaled=true;text.TextColor3=Color3.new(1,1,1);text.Text="FLOOR "..h.level; text.Parent=board
+ local prompt=Instance.new("ProximityPrompt");prompt.ActionText="Ascend";prompt.ObjectText="Elevator";prompt.KeyboardKeyCode=Enum.KeyCode.F;prompt.HoldDuration=0;prompt.MaxActivationDistance=12;prompt.RequiresLineOfSight=false;prompt.Enabled=false;prompt.Parent=lift
+ return {root=root,dirt=dirt,spawn=origin+Vector3.new(sx*SCALE,5,sz*SCALE),origin=origin,width=w*SCALE,depth=d*SCALE,lift=lift,prompt=prompt}
+end
+function World.progress(d)
+ if d.model and d.mesh then local ratio=math.clamp(d.hp/d.max,0,1);d.mesh.Size=d.baseSize*(.35+.65*ratio) end
 end
 function World.clean(d)
  if not d.model then return end
@@ -242,15 +301,66 @@ function World.clean(d)
  local emitter=Instance.new("ParticleEmitter");emitter.Texture="rbxasset://textures/particles/sparkles_main.dds";emitter.Rate=0;emitter.Lifetime=NumberRange.new(.3,.6);emitter.Speed=NumberRange.new(3,7);emitter.SpreadAngle=Vector2.new(180,180);emitter.Color=ColorSequence.new(Color3.fromRGB(255,224,91),Color3.fromRGB(98,242,220));emitter.Parent=p;emitter:Emit(14);Debris:AddItem(p,1)
  d.model:Destroy();d.model=nil
 end
+function World.sweep(parent,position,radius)
+ local p=part(parent,"SweepWave",position+Vector3.new(0,.3,0),Vector3.new(.1,1,1),0x73f2dd,Enum.PartType.Cylinder,Enum.Material.Neon,false);p.CFrame*=CFrame.Angles(0,0,math.pi/2);p.Transparency=.6
+ TweenService:Create(p,TweenInfo.new(.35,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Size=Vector3.new(.1,radius*2,radius*2),Transparency=1}):Play();Debris:AddItem(p,.5)
+end
 function World.robot(parent,position)
  local p=part(parent,"RobotVacuum",position,Vector3.new(.7,2.5,2.5),0x6576ed,Enum.PartType.Cylinder,nil,false);p.CFrame*=CFrame.Angles(0,0,math.pi/2);return p
 end
 return World
 ]])
+add(server,"ModuleScript","Tower",[[local World=require(script.Parent:WaitForChild("World"))
+local Economy=require(game:GetService("ReplicatedStorage"):WaitForChild("CleanShared"):WaitForChild("Economy"))
+local Tower={}
+local p=World.part
+local function shell(parent,origin,level)
+ local h=Economy.house(level);local w,d=h.width*3,h.depth*3
+ local slab=p(parent,"Floor_"..level,origin+Vector3.new(0,-.6,0),Vector3.new(w+2,1.2,d+2),0x425d76,nil,Enum.Material.Concrete)
+ for _,a in ipairs({-1,1}) do
+  for _,b in ipairs({-1,1}) do p(parent,"Column",origin+Vector3.new(a*w/2,8,b*d/2),Vector3.new(1.5,16,1.5),0x526e83,nil,Enum.Material.Metal,false) end
+  local glass=p(parent,"Facade",origin+Vector3.new(a*w/2,8,0),Vector3.new(.2,14,d),0x78b4ce,nil,Enum.Material.Glass,false);glass.Transparency=.47
+  local glass2=p(parent,"Facade",origin+Vector3.new(0,8,a*d/2),Vector3.new(w,14,.2),0x78b4ce,nil,Enum.Material.Glass,false);glass2.Transparency=.47
+ end
+ -- Lit facade strips distinguish completed floors from the one above.
+ for _,x in ipairs({-w/3,0,w/3}) do p(parent,"WindowLight",origin+Vector3.new(x,8,d/2+.2),Vector3.new(w/4,5,.18),0xf6db9c,nil,Enum.Material.Neon,false) end
+ return slab
+end
+function Tower.build(parent,base,level)
+ local old=parent:FindFirstChild("TowerShell");if old then old:Destroy() end
+ local root=Instance.new("Model");root.Name="TowerShell";root.Parent=parent
+ local y=Economy.floorY(level);local sectorStart=level-(level-1)%Economy.SectorFloors
+ -- Keep six lower floors and a lightweight shaft instead of every historic room.
+ local first=math.max(sectorStart,level-6)
+ for l=first,level-1 do shell(root,Vector3.new(base.X,y-(level-l)*Economy.FloorHeight,base.Z),l) end
+ local lower=y-(level-first)*Economy.FloorHeight-2
+ local bottom=math.max(-15,lower-180)
+ if lower>bottom then p(root,"TowerCore",Vector3.new(base.X,(lower+bottom)/2,base.Z),Vector3.new(22,lower-bottom,22),0x405a73,nil,Enum.Material.Metal,false) end
+ -- Adjacent architectural core and an elevator shaft rising above the active level.
+ local h=Economy.house(level);local dz=h.depth*1.5+5
+ p(root,"ElevatorShaft",Vector3.new(base.X,y-18,base.Z+dz),Vector3.new(8,45,5),0x344c65,nil,Enum.Material.Metal,false)
+ p(root,"ElevatorBeacon",Vector3.new(base.X,y+6,base.Z+dz),Vector3.new(7,.4,5),0x71ecd0,nil,Enum.Material.Neon,false)
+ if level%5==0 then
+  for _,a in ipairs({-1,1}) do p(root,"MilestoneBanner",Vector3.new(base.X+a*(h.width*1.5+1),y+3,base.Z),Vector3.new(.35,6,9),0xffd16b,nil,Enum.Material.Neon,false) end
+ end
+end
+function Tower.skyline(parent)
+ if parent:FindFirstChild("Skyline") then return end
+ local model=Instance.new("Folder");model.Name="Skyline";model.Parent=parent
+ local rng=Random.new(883)
+ for i=1,28 do
+  local angle=i*math.pi*2/28;local dist=230+rng:NextNumber(0,80);local height=rng:NextNumber(25,115);local x=math.cos(angle)*dist;local z=math.sin(angle)*dist
+  p(model,"CityBuilding",Vector3.new(x,height/2-8,z),Vector3.new(rng:NextNumber(15,30),height,rng:NextNumber(15,30)),({0x9eb4c5,0xb5c4d2,0x829ab0})[i%3+1],nil,Enum.Material.Concrete,false)
+ end
+ p(model,"CityGround",Vector3.new(0,-10,0),Vector3.new(1100,1,1100),0x9fbba9,nil,Enum.Material.Grass,false)
+end
+return Tower
+]])
 add(server,"Script","Main",[[local Players=game:GetService("Players")
 local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local Lighting=game:GetService("Lighting")
 local Workspace=game:GetService("Workspace")
+local TweenService=game:GetService("TweenService")
 local lobby=Workspace:FindFirstChild("LoadingLobby")
 if not lobby then
  lobby=Instance.new("SpawnLocation");lobby.Name="LoadingLobby";lobby.Anchored=true;lobby.Size=Vector3.new(50,1,50);lobby.Position=Vector3.new(0,12,-180);lobby.Neutral=true;lobby.Duration=0;lobby.Parent=Workspace
@@ -265,17 +375,18 @@ local function module(parent,name)
  return require(obj)
 end
 local ok,modules=pcall(function()
- return {module(ReplicatedStorage:FindFirstChild("CleanShared"),"Economy"),module(script.Parent,"Data"),module(script.Parent,"World")}
+ return {module(ReplicatedStorage:FindFirstChild("CleanShared"),"Economy"),module(script.Parent,"Data"),module(script.Parent,"World"),module(script.Parent,"Tower")}
 end)
 if not ok then status.Value="Startup error: "..tostring(modules);warn(status.Value);return end
-local Economy,Data,World=table.unpack(modules)
+local Economy,Data,World,Tower=table.unpack(modules)
 local plots=Instance.new("Folder");plots.Name="CleaningPlots";plots.Parent=Workspace
 local sessions,slots={},{}
+Tower.skyline(Workspace)
 -- The edit-time demo is removed only after the scripts have initialized.
 local preview=Workspace:FindFirstChild("StudioPreview");if preview then preview:Destroy() end
 status.Value="Loading your room..."
-Lighting.ClockTime=14;Lighting.Brightness=2.5;Lighting.GlobalShadows=true;Lighting.Ambient=Color3.fromRGB(115,125,145);Lighting.OutdoorAmbient=Color3.fromRGB(150,161,179)
-local atmosphere=Instance.new("Atmosphere");atmosphere.Density=.18;atmosphere.Haze=.8;atmosphere.Color=Color3.fromRGB(211,230,255);atmosphere.Parent=Lighting
+Lighting.ClockTime=15.2;Lighting.Brightness=2.7;Lighting.GlobalShadows=true;Lighting.Ambient=Color3.fromRGB(115,125,145);Lighting.OutdoorAmbient=Color3.fromRGB(150,161,179)
+local atmosphere=Instance.new("Atmosphere");atmosphere.Density=.13;atmosphere.Haze=.65;atmosphere.Color=Color3.fromRGB(211,230,255);atmosphere.Parent=Lighting
 local correction=Instance.new("ColorCorrectionEffect");correction.Saturation=.09;correction.Contrast=.04;correction.Parent=Lighting
 local bloom=Instance.new("BloomEffect");bloom.Intensity=.15;bloom.Size=18;bloom.Threshold=1.4;bloom.Parent=Lighting
 local function now() return Data.now() end
@@ -283,11 +394,13 @@ local function allocate()
  local i=1;while slots[i] do i+=1 end;slots[i]=true;return i
 end
 local function notify(p,kind,amount) update:FireClient(p,{event=kind,amount=amount}) end
+local ascend
 local function send(p,v)
  if not v.world then return end
  local s=v.state;local h=v.house;local upgrades={}
+ if v.floorStat then v.floorStat.Value=s.level;v.cashStat.Value=math.floor(s.cash) end
  for _,u in ipairs(Economy.Upgrades) do table.insert(upgrades,{key=u.key,name=u.name,desc=u.desc,level=s.levels[u.key],price=Economy.cost(u,s.levels[u.key])}) end
- update:FireClient(p,{cash=s.cash,level=s.level,house=h.name,jobs=s.jobs,cleaned=s.cleaned,left=v.left,total=v.total,done=s.completed==true,rate=Economy.rate(s),auto=v.auto,combo=v.combo,upgrades=upgrades,nextHouse=Economy.house(s.level+1).name,bonus=math.ceil(h.bonus*v.stats.pay),target=v.target,studio=v.studio,offline=v.offline})
+ update:FireClient(p,{cash=s.cash,level=s.level,house=h.name,jobs=s.jobs,cleaned=s.cleaned,left=v.left,total=v.total,done=s.completed==true,rate=Economy.rate(s),auto=v.auto,combo=v.combo,upgrades=upgrades,nextHouse=Economy.house(s.level+1).name,bonus=math.ceil(h.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1)),target=v.target,studio=v.studio,offline=v.offline,charge=s.charge,bestCombo=s.bestCombo,contract=v.contract,contractPaid=s.contractPaid, milestone=Economy.milestone(s.level),ascending=v.ascending==true,altitude=(s.level-1)*Economy.FloorHeight})
 end
 local function equipMop(character)
  if character:FindFirstChild('CleaningMop') then return end
@@ -303,19 +416,26 @@ end
 local function teleport(p,v)
  local character=p.Character;if not character or not v.world then return end
  local hum=character:FindFirstChildOfClass("Humanoid");if hum then hum.WalkSpeed=v.stats.speed end
- equipMop(character);character:PivotTo(CFrame.new(v.world.spawn));local root=character:FindFirstChild("HumanoidRootPart");if root then root.AssemblyLinearVelocity=Vector3.zero end
+ equipMop(character);local mop=character:FindFirstChild("CleaningMop");if mop then local head=mop:FindFirstChild("MopHead");if head then head.Color=Color3.fromHSV((.49+v.state.levels.power*.037)%1,.7,.96) end end;character:PivotTo(CFrame.new(v.world.spawn));local root=character:FindFirstChild("HumanoidRootPart");if root then root.AssemblyLinearVelocity=Vector3.zero end
 end
-local function build(p,v)
- if v.world then v.world.root:Destroy() end
+local function build(p,v,ride)
+ local previous=v.world
  local s=v.state;v.house=Economy.house(s.level);v.stats=Economy.stats(s.levels)
- local origin=Vector3.new(((v.slot-1)%8)*170,25,math.floor((v.slot-1)/8)*170)
- v.world=World.build(plots,origin,v.house,s.remaining)
- v.left=0;v.total=0;v.combo=0;v.lastClean=0;v.target=nil;v.robot=nil
+ local base=Vector3.new(((v.slot-1)%8)*170,0,math.floor((v.slot-1)/8)*170)
+ if not v.tower then v.tower=Instance.new("Folder");v.tower.Name="Tower_"..p.UserId;v.tower.Parent=plots end
+ local origin=base+Vector3.new(0,Economy.floorY(s.level),0)
+ v.world=World.build(v.tower,origin,v.house,s.remaining)
+ Tower.build(v.tower,base,s.level)
+ if previous then previous.root:Destroy() end
+ v.left=0;v.total=0;v.combo=0;v.lastClean=0;v.target=nil;v.robot=nil;v.marked=nil
  s.remaining={}
  for i,d in ipairs(v.world.dirt) do s.remaining[i]=d.hp;if d.max>0 and d.position~=origin then v.total+=1 end;if d.hp>0 then v.left+=1 end end
  if v.stats.bot>0 then v.robot=World.robot(v.world.root,v.world.spawn-Vector3.new(0,4.5,0)) end
+ v.contract=Economy.contract(s.level,v.total)
+ if v.total-v.left>=v.contract.target then s.contractPaid=true end
  if v.left==0 and not s.completed then s.completed=true;s.jobs+=1;s.cash+=math.ceil(v.house.bonus*v.stats.pay) end
- teleport(p,v);send(p,v)
+ v.world.prompt.Enabled=s.completed==true;v.world.prompt.Triggered:Connect(function(who) if who==p then ascend(p,v) end end)
+ if not ride then teleport(p,v) end;send(p,v)
 end
 local function nearest(v,pos,range)
  local best,index;local min=range*range
@@ -324,23 +444,25 @@ local function nearest(v,pos,range)
 end
 local function clean(p,v,d,index,amount,t)
  if not d or d.hp<=0 or v.state.completed then return end
- d.hp=math.max(0,d.hp-amount);v.state.remaining[index]=d.hp
- if d.hp>0 then return end
+ d.hp=math.max(0,d.hp-amount*(d.stubborn and .65 or 1));v.state.remaining[index]=d.hp
+ if d.hp>0 then World.progress(d);return end
  World.clean(d);v.left-=1;v.combo=t-v.lastClean<3.2 and v.combo+1 or 1;v.lastClean=t
- local s=v.state;local gain=math.ceil(v.house.pay*v.stats.pay*(1+math.min(.5,(v.combo-1)*.025)));s.cash+=gain;s.cleaned+=1;notify(p,"coin",gain)
- if v.left==0 then Economy.accrue(s,now());s.completed=true;s.jobs+=1;local bonus=math.ceil(v.house.bonus*v.stats.pay);s.cash+=bonus;notify(p,"complete",bonus);task.spawn(function() if sessions[p]==v and not v.closing then Data.save(v,false) end end) end
+ local s=v.state;local gain=math.ceil(v.house.pay*v.stats.pay*(1+math.min(1,(v.combo-1)*.04))*(d.rare and 4 or d.stubborn and 1.5 or 1));s.cash+=gain;s.cleaned+=1;s.charge=math.min(100,s.charge+(d.rare and 25 or 14));s.bestCombo=math.max(s.bestCombo,v.combo);notify(p,d.rare and "gold" or "coin",gain)
+ if not s.contractPaid and v.total-v.left>=v.contract.target then s.contractPaid=true;s.cash+=v.contract.reward;notify(p,"contract",v.contract.reward) end
+ if v.left==0 then Economy.accrue(s,now());s.completed=true;s.jobs+=1;local bonus=math.ceil(v.house.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1));s.cash+=bonus;v.world.prompt.Enabled=true;notify(p,"complete",bonus);task.spawn(function() if sessions[p]==v and not v.closing then Data.save(v,false) end end) end
 end
 local function step(p,v,dt,t)
- if not v.world or v.closing then return end
+ if not v.world or v.closing or v.failed or v.ascending then return end
  if v.lost or (not v.studio and v.lease<now()) then p:Kick("Save session expired. Please rejoin.");return end
  local s=v.state;Economy.accrue(s,now())
  local char=p.Character;local root=char and char:FindFirstChild("HumanoidRootPart");local hum=char and char:FindFirstChildOfClass("Humanoid")
  v.target=nil
+ if v.marked and v.marked.model and v.marked.highlight then v.marked.highlight.Enabled=false end;v.marked=nil
  if root and hum and hum.Health>0 then
   local delta=root.Position-v.world.origin
   if math.abs(delta.X)>v.world.width/2+2 or math.abs(delta.Z)>v.world.depth/2+2 or delta.Y< -8 or delta.Y>30 then teleport(p,v)
   elseif not s.completed then
-   local d,i=nearest(v,root.Position,v.stats.range);if d then v.target=d.hp/d.max;if v.auto or t<v.manualUntil then clean(p,v,d,i,v.stats.power*dt,t) end end
+   local d,i=nearest(v,root.Position,v.stats.range);if d then v.target=d.hp/d.max;v.marked=d;if d.highlight then d.highlight.Enabled=true end;if v.auto or t<v.manualUntil then clean(p,v,d,i,v.stats.power*dt,t) end end
   end
  end
  if v.stats.bot>0 and not s.completed then
@@ -352,13 +474,37 @@ local function step(p,v,dt,t)
  end
  if t-v.lastClean>3.2 then v.combo=0 end
 end
+ascend=function(p,v)
+ if not v or v.closing or v.failed or v.ascending or not v.state.completed then return end
+ v.ascending=true;local s=v.state;local oldLevel=s.level;local oldRemaining=s.remaining;local oldContract=s.contractPaid
+ local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+ if root then root.Anchored=true end
+ notify(p,"ascend",oldLevel+1)
+ s.level+=1;s.remaining=nil;s.completed=false;s.contractPaid=false
+ local ok,err=pcall(build,p,v,true)
+ if not ok then
+  warn("Floor transition failed",err);s.level=oldLevel;s.remaining=oldRemaining;s.completed=true;s.contractPaid=oldContract;v.failed=true
+  if root then root.Anchored=false end;v.ascending=false;status.Value="Floor generation error: "..tostring(err);return
+ end
+ if root and root.Parent and oldLevel%Economy.SectorFloors~=0 then
+  local tween=TweenService:Create(root,TweenInfo.new(.85,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut),{CFrame=CFrame.new(v.world.spawn)})
+  tween:Play();task.wait(.87)
+ else task.wait(.35) end
+ if root and root.Parent then root.Anchored=false end
+ if sessions[p]~=v or v.closing then return end
+ teleport(p,v);v.ascending=false;send(p,v)
+ task.spawn(function() if sessions[p]==v and not v.closing then Data.save(v,false) end end)
+end
 local function joined(p)
  local ok,v,err=pcall(Data.load,p);if not ok then status.Value='Save load error: '..tostring(v);warn(status.Value);return end;if not v then if p.Parent then p:Kick(err) end;return end
  if not p.Parent then Data.save(v,true);return end
+ local leaderboard=Instance.new("Folder");leaderboard.Name="leaderstats";leaderboard.Parent=p
+ v.floorStat=Instance.new("IntValue");v.floorStat.Name="Floor";v.floorStat.Value=v.state.level;v.floorStat.Parent=leaderboard
+ v.cashStat=Instance.new("NumberValue");v.cashStat.Name="Cash";v.cashStat.Value=math.floor(v.state.cash);v.cashStat.Parent=leaderboard
  v.slot=allocate();v.auto=true;v.manualUntil=0;v.lastAction=0;v.lastSave=now();sessions[p]=v
  p.CharacterAdded:Connect(function(char) char:WaitForChild("HumanoidRootPart",10);task.defer(function() if sessions[p]==v then teleport(p,v) end end) end)
  local ok,err=pcall(build,p,v)
- if not ok then status.Value="Room generation error: "..tostring(err);warn(status.Value);v.closing=true;return end
+ if not ok then status.Value="Room generation error: "..tostring(err);warn(status.Value);v.failed=true;return end
  status.Value="Ready"
  if p.Character then task.defer(function() if sessions[p]==v then teleport(p,v) end end) end
 end
@@ -366,17 +512,25 @@ local function leaving(p)
  local v=sessions[p];if not v or v.closing then return end;v.closing=true
  Economy.accrue(v.state,now());local start=os.clock()
  while v.saving and os.clock()-start<10 do task.wait(.1) end
- Data.save(v,true);sessions[p]=nil;slots[v.slot]=nil;if v.world then v.world.root:Destroy() end
+ Data.save(v,true);sessions[p]=nil;slots[v.slot]=nil;if v.tower then v.tower:Destroy() elseif v.world then v.world.root:Destroy() end
 end
 action.OnServerEvent:Connect(function(p,kind,key)
- local v=sessions[p];if not v or v.closing or v.lost or type(kind)~="string" then return end
+ local v=sessions[p];if not v or v.closing or v.failed or v.lost or type(kind)~="string" then return end
  local t=os.clock();if t-v.lastAction<.075 then return end;v.lastAction=t
  if kind=="ready" then send(p,v);return end
+ if v.ascending then return end
  if kind=="auto" then v.auto=not v.auto
  elseif kind=="clean" then v.manualUntil=t+.45
  elseif kind=="buy" and type(key)=="string" then
-  if Economy.purchase(v.state,key,now()) then v.stats=Economy.stats(v.state.levels);local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid");if hum then hum.WalkSpeed=v.stats.speed end;notify(p,"upgrade",0) end
- elseif kind=="next" and v.state.completed then v.state.level+=1;v.state.remaining=nil;v.state.completed=false;build(p,v)
+  if Economy.purchase(v.state,key,now()) then v.stats=Economy.stats(v.state.levels);local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid");if hum then hum.WalkSpeed=v.stats.speed end;local mop=p.Character and p.Character:FindFirstChild("CleaningMop");local head=mop and mop:FindFirstChild("MopHead");if head then head.Color=Color3.fromHSV((.49+v.state.levels.power*.037)%1,.7,.96) end;notify(p,"upgrade",0) end
+ elseif kind=="next" and v.state.completed then ascend(p,v);return
+ elseif kind=="sweep" and v.state.charge>=100 and not v.state.completed then
+  local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart");local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid");if not root or not hum or hum.Health<=0 then return end
+  local delta=root.Position-v.world.origin;if math.abs(delta.X)>v.world.width/2 or math.abs(delta.Z)>v.world.depth/2 or delta.Y<0 or delta.Y>15 then return end
+  local found=false;for _,d in ipairs(v.world.dirt) do if d.hp>0 and (Vector3.new(d.position.X-root.Position.X,0,d.position.Z-root.Position.Z)).Magnitude<=v.stats.sweepRadius then found=true;break end end
+  if not found then return end
+  v.state.charge=0;World.sweep(v.world.root,Vector3.new(root.Position.X,v.world.origin.Y,root.Position.Z),v.stats.sweepRadius);notify(p,"sweep",0)
+  for i,d in ipairs(v.world.dirt) do if d.hp>0 and (Vector3.new(d.position.X-root.Position.X,0,d.position.Z-root.Position.Z)).Magnitude<=v.stats.sweepRadius then clean(p,v,d,i,v.stats.sweep,t) end end
  elseif kind=="return" then teleport(p,v)
  else return end
  send(p,v)
@@ -386,7 +540,7 @@ for _,p in ipairs(Players:GetPlayers()) do task.spawn(joined,p) end
 task.spawn(function()
  local last=os.clock();local elapsed=0
  while true do task.wait(.12);local t=os.clock();local dt=math.min(.25,t-last);last=t;elapsed+=dt
-  for p,v in pairs(sessions) do if not v.closing then local ok,err=pcall(step,p,v,dt,t);if not ok then status.Value='Gameplay error: '..tostring(err);warn(status.Value);v.closing=true end;if elapsed>=.24 and not v.closing then send(p,v) end;if now()-v.lastSave>=40 and not v.saving then v.lastSave=now();task.spawn(function() if sessions[p]==v and not v.closing then Data.save(v,false) end end) end end end
+  for p,v in pairs(sessions) do if not v.closing and not v.failed then local ok,err=pcall(step,p,v,dt,t);if not ok then status.Value='Gameplay error: '..tostring(err);warn(status.Value);v.failed=true end;if elapsed>=.24 and not v.closing then send(p,v) end;if now()-v.lastSave>=40 and not v.saving and not v.ascending then v.lastSave=now();task.spawn(function() if sessions[p]==v and not v.closing then Data.save(v,false) end end) end end end
   if elapsed>=.24 then elapsed=0 end
  end
 end)
@@ -407,35 +561,38 @@ if not remotes then
 end
 local action=remotes:WaitForChild("Action");local update=remotes:WaitForChild("Update")
 local gui=Instance.new("ScreenGui");gui.Name="CleanHUD";gui.ResetOnSpawn=false;gui.IgnoreGuiInset=false;gui.Parent=player:WaitForChild("PlayerGui")
-player.CameraMaxZoomDistance=75
-local ink=Color3.fromRGB(38,53,74);local paper=Color3.fromRGB(255,253,245);local green=Color3.fromRGB(124,235,165);local gold=Color3.fromRGB(255,216,104)
+player.CameraMaxZoomDistance=90
+gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
+local ink=Color3.fromRGB(32,47,64);local paper=Color3.fromRGB(250,252,255);local green=Color3.fromRGB(111,230,171);local gold=Color3.fromRGB(255,215,109);local blue=Color3.fromRGB(164,209,250);local mutedText=Color3.fromRGB(94,114,133)
 local function round(o,r) local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,r or 12);c.Parent=o end
-local function stroke(o) local s=Instance.new("UIStroke");s.Color=ink;s.Thickness=2;s.Parent=o end
+local function stroke(o) local s=Instance.new("UIStroke");s.Color=Color3.fromRGB(121,150,172);s.Thickness=1.5;s.Transparency=.2;s.Parent=o end
 local function panel(parent,pos,size)
  local f=Instance.new("Frame");f.Position=pos;f.Size=size;f.BackgroundColor3=paper;f.BorderSizePixel=0;round(f);stroke(f);f.Parent=parent;return f
 end
 local function label(parent,text,pos,size,fontSize,c)
- local l=Instance.new("TextLabel");l.BackgroundTransparency=1;l.Position=pos;l.Size=size;l.Text=text;l.Font=Enum.Font.GothamBold;l.TextColor3=c or ink;l.TextSize=fontSize;l.TextXAlignment=Enum.TextXAlignment.Left;l.TextTruncate=Enum.TextTruncate.AtEnd;l.Parent=parent;return l
+ local l=Instance.new("TextLabel");l.BackgroundTransparency=1;l.Position=pos;l.Size=size;l.Text=text;l.Font=Enum.Font.GothamMedium;l.TextColor3=c or ink;l.TextScaled=true;l.TextSize=fontSize;l.TextXAlignment=Enum.TextXAlignment.Left;l.TextTruncate=Enum.TextTruncate.None;l.Parent=parent;local lim=Instance.new("UITextSizeConstraint");lim.MinTextSize=8;lim.MaxTextSize=fontSize;lim.Parent=l;return l
 end
 local function button(parent,text,pos,size,c,fn)
- local b=Instance.new("TextButton");b.Position=pos;b.Size=size;b.BackgroundColor3=c or green;b.TextColor3=ink;b.Text=text;b.Font=Enum.Font.GothamBold;b.TextSize=14;b.AutoButtonColor=true;round(b,9);stroke(b);b.Parent=parent;if fn then b.Activated:Connect(fn) end;return b
+ local b=Instance.new("TextButton");b.Position=pos;b.Size=size;b.BackgroundColor3=c or green;b.TextColor3=ink;b.Text=text;b.Font=Enum.Font.GothamBold;b.TextScaled=true;b.TextSize=14;b.AutoButtonColor=true;round(b,9);stroke(b);b.Parent=parent;local limit=Instance.new("UITextSizeConstraint");limit.MinTextSize=9;limit.MaxTextSize=15;limit.Parent=b;local pad=Instance.new("UIPadding");pad.PaddingLeft=UDim.new(0,6);pad.PaddingRight=UDim.new(0,6);pad.Parent=b;if fn then b.Activated:Connect(fn) end;return b
 end
 local function money(n)
  if n>=1e15 then return string.format("%.2e",n) elseif n>=1e9 then return string.format("%.2fB",n/1e9) elseif n>=1e6 then return string.format("%.2fM",n/1e6) end
  local s=tostring(math.floor(n));local a=s:reverse():gsub("(%d%d%d)","%1,"):reverse():gsub("^,","");return a
 end
-local wallet=panel(gui,UDim2.fromOffset(12,10),UDim2.fromOffset(190,112))
-label(wallet,"CLEAN THE HOUSE!",UDim2.fromOffset(10,7),UDim2.new(1,-20,0,20),15)
-local cash=label(wallet,"$0",UDim2.fromOffset(10,28),UDim2.new(1,-20,0,36),27,Color3.fromRGB(20,155,91))
+local wallet=panel(gui,UDim2.fromOffset(12,10),UDim2.fromOffset(208,119))
+local brand=label(wallet,"CLEANING TYCOON",UDim2.fromOffset(12,7),UDim2.new(1,-24,0,20),14,mutedText);brand.Font=Enum.Font.GothamBold
+local cash=label(wallet,"$0",UDim2.fromOffset(12,28),UDim2.new(1,-24,0,38),30,Color3.fromRGB(20,155,91));cash.Font=Enum.Font.GothamBold
 local income=label(wallet,"+$0.25/sec passive",UDim2.fromOffset(10,65),UDim2.new(1,-20,0,20),12,Color3.fromRGB(26,138,99))
 local count=label(wallet,"Loading save...",UDim2.fromOffset(10,85),UDim2.new(1,-20,0,20),11)
-local job=panel(gui,UDim2.new(1,-12,0,10),UDim2.fromOffset(205,114));job.AnchorPoint=Vector2.new(1,0)
-local level=label(job,"LEVEL 1",UDim2.fromOffset(10,7),UDim2.new(1,-20,0,18),12)
-local title=label(job,"Loading...",UDim2.fromOffset(10,24),UDim2.new(1,-20,0,25),17)
+local job=panel(gui,UDim2.new(1,-12,0,10),UDim2.fromOffset(244,151));job.AnchorPoint=Vector2.new(1,0)
+local level=label(job,"FLOOR 1",UDim2.fromOffset(10,7),UDim2.new(1,-20,0,18),12)
+local title=label(job,"Loading...",UDim2.fromOffset(10,24),UDim2.new(1,-20,0,25),19);title.Font=Enum.Font.GothamBold
 local bar=Instance.new("Frame");bar.Position=UDim2.fromOffset(10,53);bar.Size=UDim2.new(1,-20,0,15);bar.BackgroundColor3=Color3.fromRGB(216,227,235);bar.ClipsDescendants=true;bar.Parent=job;round(bar,7)
 local fill=Instance.new("Frame");fill.Size=UDim2.fromScale(0,1);fill.BackgroundColor3=green;fill.BorderSizePixel=0;fill.Parent=bar;round(fill,7)
 local progress=label(job,"0% clean",UDim2.fromOffset(10,70),UDim2.new(1,-20,0,18),11)
-local bonus=label(job,"",UDim2.fromOffset(10,89),UDim2.new(1,-20,0,18),11)
+local bonus=label(job,"",UDim2.fromOffset(10,89),UDim2.new(1,-20,0,18),12,mutedText)
+local contract=label(job,"",UDim2.fromOffset(10,110),UDim2.new(1,-20,0,18),11,mutedText)
+local altitude=label(job,"",UDim2.fromOffset(10,130),UDim2.new(1,-20,0,15),10,mutedText)
 local shop=panel(gui,UDim2.fromScale(.5,.5),UDim2.new(.88,0,.76,0));shop.AnchorPoint=Vector2.new(.5,.5);shop.Visible=false;shop.ZIndex=5
 local shopConstraint=Instance.new("UISizeConstraint");shopConstraint.MaxSize=Vector2.new(430,460);shopConstraint.Parent=shop
 label(shop,"UPGRADE SHOP",UDim2.fromOffset(12,9),UDim2.new(1,-65,0,30),20).ZIndex=6
@@ -444,29 +601,31 @@ local list=Instance.new("ScrollingFrame");list.BackgroundTransparency=1;list.Bor
 local layout=Instance.new("UIListLayout");layout.Padding=UDim.new(0,8);layout.Parent=list
 local rows={}
 local function rowFor(u)
- local f=panel(list,UDim2.new(),UDim2.new(1,-7,0,58));f.ZIndex=6
- local name=label(f,u.name,UDim2.fromOffset(8,3),UDim2.new(1,-125,0,21),14);name.ZIndex=7
- local desc=label(f,u.desc,UDim2.fromOffset(8,24),UDim2.new(1,-125,0,15),10);desc.ZIndex=7
- local lv=label(f,"LEVEL 0",UDim2.fromOffset(8,39),UDim2.new(1,-125,0,15),10);lv.ZIndex=7
+ local f=panel(list,UDim2.new(),UDim2.new(1,-7,0,65));f.ZIndex=6
+ local name=label(f,u.name,UDim2.fromOffset(8,3),UDim2.new(1,-125,0,24),15);name.ZIndex=7
+ local desc=label(f,u.desc,UDim2.fromOffset(8,27),UDim2.new(1,-125,0,17),12);desc.ZIndex=7
+ local lv=label(f,"LEVEL 0",UDim2.fromOffset(8,45),UDim2.new(1,-125,0,15),11);lv.ZIndex=7
  local key=u.key;local buy=button(f,"$0",UDim2.new(1,-108,0,12),UDim2.fromOffset(98,34),green,function() action:FireServer("buy",key) end);buy.ZIndex=7
  local r={level=lv,buy=buy};rows[key]=r;return r
 end
-button(gui,"UPGRADES",UDim2.fromOffset(12,135),UDim2.fromOffset(154,38),gold,function() shop.Visible=not shop.Visible end)
-local auto=button(gui,"AUTO CLEAN: ON",UDim2.fromOffset(12,181),UDim2.fromOffset(154,35),green,function() action:FireServer("auto") end)
+local upgradesBtn=button(gui,"UPGRADES [B]",UDim2.fromOffset(12,143),UDim2.fromOffset(154,38),gold,function() shop.Visible=not shop.Visible end)
+local auto=button(gui,"AUTO CLEAN: ON",UDim2.fromOffset(12,189),UDim2.fromOffset(154,35),green,function() action:FireServer("auto") end)
 local muted=false
-local soundBtn=button(gui,"SOUND: ON",UDim2.fromOffset(12,223),UDim2.fromOffset(154,31),paper,function() muted=not muted end)
+local soundBtn=button(gui,"SOUND: ON",UDim2.fromOffset(12,231),UDim2.fromOffset(154,31),paper,function() muted=not muted end)
 soundBtn.Activated:Connect(function() soundBtn.Text=muted and "SOUND: OFF" or "SOUND: ON" end)
-button(gui,"RETURN TO ROOM",UDim2.fromOffset(12,261),UDim2.fromOffset(154,31),paper,function() action:FireServer("return") end)
-local clean=button(gui,"CLEAN",UDim2.new(.5,-55,1,-60),UDim2.fromOffset(110,42),green,function() action:FireServer("clean") end)
+local returnBtn=button(gui,"RETURN TO FLOOR",UDim2.fromOffset(12,269),UDim2.fromOffset(154,31),paper,function() action:FireServer("return") end)
+local clean=button(gui,"CLEAN [E]",UDim2.new(.5,-130,1,-62),UDim2.fromOffset(112,42),green,function() action:FireServer("clean") end)
+local sweepBtn=button(gui,"POWER SWEEP 0%",UDim2.new(.5,-8,1,-62),UDim2.fromOffset(145,42),blue,function() action:FireServer("sweep") end)
 local target=label(gui,'',UDim2.new(.5,-95,1,-93),UDim2.fromOffset(190,24),13,ink);target.TextXAlignment=Enum.TextXAlignment.Center;target.TextStrokeColor3=paper;target.TextStrokeTransparency=.15
-local combo=label(gui,"",UDim2.new(.5,-100,0,140),UDim2.fromOffset(200,32),20,gold);combo.TextXAlignment=Enum.TextXAlignment.Center;combo.TextStrokeTransparency=.2
-local toast=label(gui,"",UDim2.new(.5,-140,.25,0),UDim2.fromOffset(280,55),24,green);toast.TextXAlignment=Enum.TextXAlignment.Center;toast.TextStrokeTransparency=.2
-local complete=panel(gui,UDim2.fromScale(.5,.5),UDim2.new(.86,0,0,190));complete.AnchorPoint=Vector2.new(.5,.5);complete.Visible=false;complete.ZIndex=4
-local completeConstraint=Instance.new("UISizeConstraint");completeConstraint.MaxSize=Vector2.new(390,190);completeConstraint.Parent=complete
-local heading=label(complete,"LEVEL COMPLETE!",UDim2.fromOffset(12,12),UDim2.new(1,-24,0,35),23);heading.TextXAlignment=Enum.TextXAlignment.Center;heading.ZIndex=5
+local combo=label(gui,"",UDim2.new(.5,-100,0,166),UDim2.fromOffset(200,32),20,gold);combo.TextXAlignment=Enum.TextXAlignment.Center;combo.TextStrokeTransparency=.2
+local toast=label(gui,"",UDim2.new(.5,-170,.29,0),UDim2.fromOffset(340,55),24,green);toast.TextXAlignment=Enum.TextXAlignment.Center;toast.TextStrokeTransparency=.2
+local complete=panel(gui,UDim2.fromScale(.5,.5),UDim2.new(.86,0,0,230));complete.AnchorPoint=Vector2.new(.5,.5);complete.Visible=false;complete.ZIndex=4
+local completeConstraint=Instance.new("UISizeConstraint");completeConstraint.MaxSize=Vector2.new(420,230);completeConstraint.Parent=complete
+local heading=label(complete,"FLOOR COMPLETE!",UDim2.fromOffset(12,12),UDim2.new(1,-24,0,35),23);heading.TextXAlignment=Enum.TextXAlignment.Center;heading.ZIndex=5
 local nextText=label(complete,"Next room",UDim2.fromOffset(12,57),UDim2.new(1,-24,0,28),16);nextText.TextXAlignment=Enum.TextXAlignment.Center;nextText.ZIndex=5
-local nextBtn=button(complete,"NEXT LEVEL",UDim2.fromOffset(15,92),UDim2.new(1,-30,0,40),green,function() action:FireServer("next") end);nextBtn.ZIndex=5
-local shopBtn=button(complete,"BUY UPGRADES",UDim2.fromOffset(15,140),UDim2.new(1,-30,0,36),gold,function() shop.Visible=true end);shopBtn.ZIndex=5
+local rewardText=label(complete,"",UDim2.fromOffset(15,88),UDim2.new(1,-30,0,22),13,mutedText);rewardText.TextXAlignment=Enum.TextXAlignment.Center;rewardText.ZIndex=5
+local nextBtn=button(complete,"TAKE ELEVATOR",UDim2.fromOffset(15,119),UDim2.new(1,-30,0,46),green,function() action:FireServer("next") end);nextBtn.ZIndex=5
+local shopBtn=button(complete,"BUY UPGRADES",UDim2.fromOffset(15,177),UDim2.new(1,-30,0,36),gold,function() shop.Visible=true end);shopBtn.ZIndex=5
 local welcome=panel(gui,UDim2.fromScale(.5,.5),UDim2.new(.85,0,0,150));welcome.AnchorPoint=Vector2.new(.5,.5);welcome.Visible=false;welcome.ZIndex=8
 local welcomeConstraint=Instance.new("UISizeConstraint");welcomeConstraint.MaxSize=Vector2.new(350,150);welcomeConstraint.Parent=welcome
 local wl=label(welcome,"WELCOME BACK!",UDim2.fromOffset(12,10),UDim2.new(1,-24,0,28),20);wl.TextXAlignment=Enum.TextXAlignment.Center;wl.ZIndex=9
@@ -474,27 +633,31 @@ local earned=label(welcome,"",UDim2.fromOffset(12,45),UDim2.new(1,-24,0,34),24,C
 local nice=button(welcome,"NICE! (Already credited)",UDim2.fromOffset(12,94),UDim2.new(1,-24,0,40),green,function() welcome.Visible=false end);nice.ZIndex=9
 local function play(kind)
  if muted then return end
- local s=Instance.new("Sound");s.SoundId="rbxasset://sounds/electronicpingshort.wav";s.Volume=kind=="coin" and .25 or .45;s.PlaybackSpeed=kind=="upgrade" and .85 or kind=="complete" and 1.4 or 1.1;s.Parent=SoundService;s:Play();game:GetService("Debris"):AddItem(s,3)
+ local s=Instance.new("Sound");s.SoundId="rbxasset://sounds/electronicpingshort.wav";s.Volume=kind=="coin" and .25 or .45;s.PlaybackSpeed=kind=="upgrade" and .85 or kind=="complete" and 1.4 or kind=="gold" and 1.65 or kind=="contract" and 1.25 or 1.1;s.Parent=SoundService;s:Play();game:GetService("Debris"):AddItem(s,3)
 end
 local startup=panel(gui,UDim2.new(.5,-165,.5,-60),UDim2.fromOffset(330,120));startup.ZIndex=20
 local startupText=label(startup,"Loading your room...",UDim2.fromOffset(12,12),UDim2.new(1,-24,1,-24),15);startupText.TextWrapped=true;startupText.TextTruncate=Enum.TextTruncate.None;startupText.TextXAlignment=Enum.TextXAlignment.Center;startupText.ZIndex=21
 local startupStatus=remotes:WaitForChild("StartupStatus",10)
 if startupStatus then local function refresh() startupText.Text=startupStatus.Value end;startupStatus:GetPropertyChangedSignal("Value"):Connect(refresh);refresh() end
-local toastId=0;local offlineShown=false;local current=nil
+local toastId=0;local offlineShown=false;local current=nil;local lastPct=-1;local lastFloor=0
+local tip=label(gui,"Walk near a mess to clean it. Q unleashes a charged sweep.",UDim2.new(.5,-185,1,-117),UDim2.fromOffset(370,20),12,ink);tip.TextXAlignment=Enum.TextXAlignment.Center;tip.TextStrokeColor3=paper;tip.TextStrokeTransparency=.1
+local liftOverlay=Instance.new("Frame");liftOverlay.Size=UDim2.fromScale(1,1);liftOverlay.BackgroundColor3=Color3.fromRGB(20,38,54);liftOverlay.BackgroundTransparency=1;liftOverlay.Visible=false;liftOverlay.ZIndex=30;liftOverlay.Parent=gui
+local liftLabel=label(liftOverlay,"ASCENDING",UDim2.new(.1,0,.43,0),UDim2.new(.8,0,0,52),32,Color3.new(1,1,1));liftLabel.TextXAlignment=Enum.TextXAlignment.Center;liftLabel.ZIndex=31
 update.OnClientEvent:Connect(function(v)
  if v.event then
-  play(v.event);toastId+=1;local id=toastId;toast.Text=v.event=="upgrade" and "UPGRADE PURCHASED!" or v.event=="complete" and ("LEVEL COMPLETE! +$"..money(v.amount)) or ("+$"..money(v.amount));task.delay(1.2,function() if toastId==id then toast.Text="" end end);return
+  if v.event=="ascend" then liftOverlay.Visible=true;liftLabel.Text="FLOOR "..money(v.amount);liftOverlay.BackgroundTransparency=.85;TweenService:Create(liftOverlay,TweenInfo.new(.2),{BackgroundTransparency=.4}):Play();task.delay(1.3,function() TweenService:Create(liftOverlay,TweenInfo.new(.25),{BackgroundTransparency=1}):Play();task.wait(.26);liftOverlay.Visible=false end) end
+  play(v.event);toastId+=1;local id=toastId;local messages={upgrade="UPGRADE PURCHASED!",complete="FLOOR COMPLETE! +$"..money(v.amount),gold="GOLDEN MESS! +$"..money(v.amount),contract="CONTRACT COMPLETE! +$"..money(v.amount),sweep="POWER SWEEP!",ascend="ASCENDING TO FLOOR "..money(v.amount)};toast.Text=messages[v.event] or ("+$"..money(v.amount));toast.TextColor3=v.event=="gold" and gold or green;toast.TextTransparency=0;task.delay(1.2,function() if toastId==id then toast.Text="" end end);return
  end
- current=v;startup.Visible=false;cash.Text="$"..money(v.cash);income.Text=string.format("+$%.2f/sec passive",v.rate);count.Text=money(v.cleaned).." messes • "..v.jobs.." jobs";level.Text="LEVEL "..v.level.." / ∞";title.Text=v.house
- local pct=v.total>0 and (v.total-v.left)/v.total or 1;TweenService:Create(fill,TweenInfo.new(.16),{Size=UDim2.fromScale(pct,1)}):Play();progress.Text=string.format("%d%% clean • %d/%d",math.floor(pct*100+.5),v.total-v.left,v.total);bonus.Text="Bonus: $"..money(v.bonus);auto.Text=v.auto and "AUTO CLEAN: ON" or "AUTO CLEAN: OFF";auto.BackgroundColor3=v.auto and green or paper
- target.Text=v.target and ('CLEANING '..math.floor((1-v.target)*100)..'%') or '';combo.Text=v.combo>=2 and tostring(v.combo).." CLEAN STREAK!" or "";complete.Visible=v.done;heading.Text="LEVEL "..v.level.." COMPLETE!";nextText.Text="Next: "..v.nextHouse
+ current=v;startup.Visible=false;tip.Visible=v.level==1 and v.cleaned<6 and not v.done;cash.Text="$"..money(v.cash);income.Text=string.format("+$%.2f/sec passive",v.rate);count.Text=money(v.cleaned).." messes | Best x"..tostring(v.bestCombo or 0);level.Text="FLOOR "..v.level..(v.milestone and " / MILESTONE" or "");title.Text=v.house;altitude.Text="Altitude: "..money(v.altitude or 0).." studs"
+ local pct=v.total>0 and (v.total-v.left)/v.total or 1;if pct~=lastPct or lastFloor~=v.level then lastPct=pct;lastFloor=v.level;TweenService:Create(fill,TweenInfo.new(.16),{Size=UDim2.fromScale(pct,1)}):Play() end;progress.Text=string.format("%d%% clean • %d/%d",math.floor(pct*100+.5),v.total-v.left,v.total);bonus.Text="Completion: $"..money(v.bonus);local ct=v.contract;contract.Text=ct and (v.contractPaid and "Contract completed" or ("Contract: "..math.min(v.total-v.left,ct.target).."/"..ct.target.."  +$"..money(ct.reward))) or "";sweepBtn.Text=(v.charge or 0)>=100 and "POWER SWEEP [Q]" or ("POWER SWEEP "..math.floor(v.charge or 0).."%");sweepBtn.BackgroundColor3=(v.charge or 0)>=100 and gold or blue;auto.Text=v.auto and "AUTO CLEAN: ON" or "AUTO CLEAN: OFF";auto.BackgroundColor3=v.auto and green or paper
+ target.Text=v.target and ('CLEANING '..math.floor((1-v.target)*100)..'%') or '';combo.Text=v.combo>=2 and tostring(v.combo).." CLEAN STREAK!" or "";complete.Visible=v.done and not v.ascending;heading.Text="FLOOR "..v.level.." COMPLETE!";nextText.Text="Next: "..v.nextHouse;rewardText.Text=v.milestone and "Milestone bonus: 2x reward!" or "Your company keeps earning offline."
  for _,u in ipairs(v.upgrades) do local r=rows[u.key] or rowFor(u);r.level.Text="LEVEL "..u.level;r.buy.Text="$"..money(u.price);r.buy.BackgroundColor3=v.cash>=u.price and green or Color3.fromRGB(200,209,218);r.buy.Active=v.cash>=u.price end
  if not offlineShown and v.offline>=1 then offlineShown=true;earned.Text="+$"..money(v.offline);welcome.Visible=true end
- if v.studio then count.Text="STUDIO • temporary save" end
+ if v.studio then brand.Text="TYCOON | STUDIO TEST" end
 end)
 UserInputService.InputBegan:Connect(function(input,processed)
  if processed then return end
- if input.KeyCode==Enum.KeyCode.B then shop.Visible=not shop.Visible elseif input.KeyCode==Enum.KeyCode.E then action:FireServer("clean") end
+ if input.KeyCode==Enum.KeyCode.B then shop.Visible=not shop.Visible elseif input.KeyCode==Enum.KeyCode.E then action:FireServer("clean") elseif input.KeyCode==Enum.KeyCode.Q then action:FireServer("sweep") end
 end)
 task.spawn(function() while not current do action:FireServer("ready");task.wait(1) end end)
 
@@ -503,9 +666,11 @@ clean.MouseButton1Down:Connect(function() holding=true end);clean.MouseButton1Up
 UserInputService.InputEnded:Connect(function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then holding=false end end)
 task.spawn(function() while true do task.wait(.22);if holding or UserInputService:IsKeyDown(Enum.KeyCode.E) then action:FireServer("clean") end end end)
 local function responsive()
- local cam=workspace.CurrentCamera;if not cam then return end;local small=cam.ViewportSize.X<500
- wallet.Size=UDim2.fromOffset(small and 154 or 190,112);job.Size=UDim2.fromOffset(small and 160 or 205,114)
- cash.TextSize=small and 22 or 27;title.TextSize=small and 14 or 17
+ local cam=workspace.CurrentCamera;if not cam then return end;local width,height=cam.ViewportSize.X,cam.ViewportSize.Y;local small=width<540 or height<470
+ wallet.Size=UDim2.fromOffset(small and math.min(160,width*.45) or 208,119);job.Size=UDim2.fromOffset(small and math.min(185,width*.49) or 244,151)
+ upgradesBtn.Size=UDim2.fromOffset(small and 126 or 154,38);auto.Size=UDim2.fromOffset(small and 126 or 154,35);soundBtn.Size=UDim2.fromOffset(small and 126 or 154,31);returnBtn.Size=UDim2.fromOffset(small and 126 or 154,31)
+ tip.Size=UDim2.fromOffset(math.min(370,width-20),20);tip.Position=UDim2.new(.5,-math.min(370,width-20)/2,1,-117)
+ if small and height<420 then soundBtn.Visible=false;returnBtn.Visible=false else soundBtn.Visible=true;returnBtn.Visible=true end
 end
 if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(responsive) end;responsive()
 ]])

@@ -1,7 +1,7 @@
 local TweenService=game:GetService("TweenService")
 local Debris=game:GetService("Debris")
 local World={}
-local CollectionService=game:GetService("CollectionService")
+
 local SCALE=3
 local function color(hex) return Color3.fromRGB(bit32.extract(hex,16,8),bit32.extract(hex,8,8),bit32.extract(hex,0,8)) end
 local function part(parent,name,pos,size,c,shape,material,collide)
@@ -96,6 +96,8 @@ function World.build(parent,origin,h,remaining)
    local stain=part(model,"Stain",position,Vector3.new(.10,2.6,2.6),0xa67a53,Enum.PartType.Cylinder,nil,false);stain.CFrame*=CFrame.Angles(0,0,math.pi/2)
    local mesh=part(model,"Trash",position+Vector3.new(0,.55,0),kind==2 and Vector3.new(.8,1.2,.8) or Vector3.new(1.25,.85,1.1),({0x947657,0x75abe8,0xffe6ba,0x48596a})[kind],(kind==1 or kind==4) and Enum.PartType.Ball or nil,nil,false)
    if rare then
+    local tag=Instance.new("BillboardGui");tag.Name="GoldTag";tag.Size=UDim2.fromOffset(75,22);tag.StudsOffset=Vector3.new(0,1.65,0);tag.MaxDistance=36;tag.AlwaysOnTop=false;tag.Parent=mesh
+    local label=Instance.new("TextLabel");label.Size=UDim2.fromScale(1,1);label.BackgroundTransparency=1;label.Text="4x CASH";label.Font=Enum.Font.GothamBold;label.TextScaled=true;label.TextColor3=Color3.fromRGB(255,218,83);label.TextStrokeTransparency=.25;label.Parent=tag
     mesh.Color=Color3.fromRGB(255,200,60);mesh.Material=Enum.Material.Neon
     local gl=Instance.new("PointLight");gl.Color=mesh.Color;gl.Range=6;gl.Brightness=.65;gl.Parent=mesh
    elseif stubborn then mesh.Color=Color3.fromRGB(115,82,150);mesh.Material=Enum.Material.Slate end
@@ -115,6 +117,9 @@ function World.build(parent,origin,h,remaining)
  -- Lift access and a physical floor-number sign.
  local liftPos=origin+Vector3.new(0,.25,D/2-2.4)
  local lift=part(root,"LiftPad",liftPos,Vector3.new(8,.5,4),0x51c5a2,nil,Enum.Material.Neon,false)
+ for _,a in ipairs({-1,1}) do part(root,"LiftFrame",liftPos+Vector3.new(a*4.1,3,1.6),Vector3.new(.65,6,.65),0x334e65,nil,Enum.Material.Metal,false) end
+ part(root,"LiftHeader",liftPos+Vector3.new(0,6.1,1.6),Vector3.new(8.8,.45,.65),0x334e65,nil,Enum.Material.Metal,false)
+ local lamp=part(root,"LiftLight",liftPos+Vector3.new(0,5.7,1.6),Vector3.new(7,.16,.4),0x80f6ce,nil,Enum.Material.Neon,false)
  local sign=part(root,"LiftSign",liftPos+Vector3.new(0,3,1.8),Vector3.new(7,2,.3),0x243b55,nil,nil,false)
  local board=Instance.new("SurfaceGui");board.Face=Enum.NormalId.Front;board.CanvasSize=Vector2.new(420,120);board.Parent=sign
  local text=Instance.new("TextLabel");text.Size=UDim2.fromScale(1,1);text.BackgroundTransparency=1;text.Font=Enum.Font.GothamBold;text.TextScaled=true;text.TextColor3=Color3.new(1,1,1);text.Text="FLOOR "..h.level; text.Parent=board
