@@ -8,7 +8,7 @@ function App(){
  const host=useRef(null),engine=useRef(null),initial=useRef(null),input=useRef({auto:true,turn:0,zoom:0}),drag=useRef(null),toastTimer=useRef(null);
  if(!initial.current)initial.current=load();
  const [view,setView]=useState(()=>({...initial.current,left:getHouse(initial.current.level).count,total:getHouse(initial.current.level).count,done:false,combo:0,target:null}));
- const [shop,setShop]=useState(false),[auto,setAuto]=useState(true),[toast,setToast]=useState(''),[error,setError]=useState('');
+ const [shop,setShop]=useState(false),[auto,setAuto]=useState(true),[toast,setToast]=useState(''),[error,setError]=useState(''),[offlineOpen,setOfflineOpen]=useState(()=>initial.current.offlineEarned>=1);
  function notify(message){setToast(message);clearTimeout(toastTimer.current);toastTimer.current=setTimeout(()=>setToast(''),1700)}
  useEffect(()=>{
  const keys={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Space:'space',KeyQ:'q',KeyE:'e'};
@@ -28,6 +28,7 @@ function App(){
  <section className="wallet panel"><span>💵 CASH</span><b>${money(view.cash)}</b><small>⭐ {money(view.cleaned)} messes cleaned</small><div className="passive">+$ {(view.rate??passiveRate(view)).toFixed(2)}/sec <span>PASSIVE</span></div></section>
  <section className="job panel"><div className="eyebrow">LEVEL {view.level} / ∞</div><h2>{h.name}</h2><div className="progress"><i style={{width:progress+'%'}}/></div><div className="progress-label"><b>{progress}% CLEAN</b><span>{view.total-view.left}/{view.total} messes</span></div><small>Completion bonus: ${money(Math.ceil(h.bonus*s.pay))}</small></section>
  <div className="actions"><button className="shop-button" onClick={()=>setShop(v=>!v)}>🛒 <b>UPGRADES</b><small> B</small></button><button className={'auto-button '+(auto?'on':'')} onClick={toggleAuto}>🧹 AUTO CLEAN: {auto?'ON':'OFF'}</button><div className="mini panel">🏆 {view.jobs} jobs done</div><button className="sound-button" onClick={()=>engine.current?.toggleAudio()}>{view.sound===false?'🔇 SOUND OFF':'🔊 SOUND ON'}</button><div className="graphics panel"><label htmlFor="quality">GRAPHICS</label><select id="quality" value={view.quality||'auto'} onChange={e=>engine.current?.quality(e.target.value)}><option value="auto">Auto</option><option value="high">High quality</option><option value="fast">Performance</option></select><small>{view.fps??'–'} FPS · {view.calls??'–'} draw calls</small></div></div>
+ {offlineOpen&&<aside className="offline panel" role="status"><div className="eyebrow">WELCOME BACK!</div><b>+$ {money(initial.current.offlineEarned)}</b><small>Your cleaning company earned this while you were away. Cash has already been added.</small><button onClick={()=>setOfflineOpen(false)}>NICE!</button></aside>}
  {view.combo>=2&&<div className="combo">🔥 {view.combo} CLEAN STREAK!</div>}
  {toast&&<div className="toast" role="status">{toast}</div>}
  <div className="bottom"><div className="help panel"><b>WASD / ARROWS</b> Move <span>·</span> <b>SPACE</b> Clean <span>·</span> <b>Q / E</b> Rotate <span>·</span> <b>SCROLL</b> Zoom</div>{view.target!==null&&!view.done&&<div className="target panel"><b>🫧 CLEANING TARGET</b><div className="progress"><i style={{width:(1-view.target)*100+'%'}}/></div></div>}</div>
