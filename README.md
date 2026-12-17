@@ -24,3 +24,7 @@ Open the URL Vite prints (normally http://localhost:5173). For production: npm r
 All assets are procedural. No accounts, backend, external models or API keys are required.
 
 Run npm test for economy tests.
+
+## Rendering and performance
+
+Auto graphics mode adjusts render resolution from measured frame rate. High quality keeps a higher pixel density and cached directional shadows; Performance lowers resolution and disables the expensive shadow map while retaining soft contact shadows. The HUD displays measured FPS and render draw calls. Static rooms and scenery use merged vertex-colored meshes, messes use GPU instancing, and cleaning particles share a single draw call. Camera and movement use frame-rate-independent damping. The game still uses the original local save format.
