@@ -22,7 +22,7 @@ If you already cloned the repository, run `git pull` from your clone and open it
 3. In Studio, open **Plugins → Rojo → Connect** and connect to `localhost:34872`. Press Play to generate the floor.
 4. Edit and save scripts in VS Code. Stop and restart Play to rerun startup scripts and reload modules. Commit and push the source changes when ready.
 
-If someone only wants to test a build, download **CleanTheHouse-Studio** from the latest successful [Build Roblox place run](https://github.com/ABCPeter123/Silly-Game/actions/workflows/roblox-build.yml). Extract the ZIP and open the place in Studio. The [pre-migration snapshot](https://github.com/ABCPeter123/Silly-Game/tree/4a7a1e72face7e89cc7da12bed04ffda19a14b43/roblox) remains available in Git history.
+If someone only wants to test a build, download **CleanTheHouse-Studio** from the latest successful [Roblox checks run](https://github.com/ABCPeter123/Silly-Game/actions/workflows/roblox-checks.yml). Extract the ZIP and open the place in Studio. The [pre-migration snapshot](https://github.com/ABCPeter123/Silly-Game/tree/4a7a1e72face7e89cc7da12bed04ffda19a14b43/roblox) remains available in Git history.
 
 ## Where to edit
 
