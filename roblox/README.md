@@ -35,3 +35,5 @@ The place includes a static furnished preview and a permanent spawn platform. Pr
 - V / Tower View opens a wide camera view. A/D or arrow keys orbit it. V returns to the normal camera. The camera is designed to view, not enter, old rooms.
 - Graphics HIGH/FAST toggles local shadows and bloom; the HUD measures actual client FPS. Streaming target radius is 384 studs. Temporary cleaning particles and reward billboards are local; each client limits concurrent bursts to eight. No per-dirt Highlight or PointLight instances. Dirt mesh updates are quantized and room snapshots are throttled. Current save format and deterministic dirt locations are preserved.
 - Native device performance and visual quality still require Roblox Studio testing.
+
+Overview temporarily disables avatar movement, and the tower core uses segmented supports reaching the city ground.

@@ -322,11 +322,18 @@ function Tower.build(parent,base,level)
  end
  for _,child in ipairs(root:GetChildren()) do if not wanted[child.Name] then child:Destroy() end end
  local lower=y-(level-first)*Economy.FloorHeight-2
- local bottom=math.max(-8,lower-220)
+ local bottom=-8
  local function structural(name,pos,size,c)
   local o=p(root,name,pos,size,c,nil,Enum.Material.Metal,false);o.CastShadow=false;return o
  end
- if lower&gt;bottom then structural("TowerCore",Vector3.new(base.X,(lower+bottom)/2,base.Z),Vector3.new(32,lower-bottom,28),0x536e83) end
+ -- Segmented core reaches the ground without exceeding Roblox's maximum part dimensions.
+ local top=lower
+ while top&gt;bottom do
+  local bottomSegment=math.max(bottom,top-1000)
+  structural("TowerCore",Vector3.new(base.X,(top+bottomSegment)/2,base.Z),Vector3.new(32,top-bottomSegment,28),0x536e83)
+  top=bottomSegment
+ end
+ structural("TowerPodium",Vector3.new(base.X,-4,base.Z),Vector3.new(83,8,67),0x8195a5)
  local h=Economy.house(level);local dz=h.depth*1.5+5
  structural("LiftShaft",Vector3.new(base.X,y-35,base.Z+dz),Vector3.new(8,85,5),0x344c65)
  structural("LiftBeacon",Vector3.new(base.X,y+7,base.Z+dz),Vector3.new(7,.4,5),0x7bd8bf)
@@ -563,7 +570,7 @@ end
 local action=remotes:WaitForChild("Action");local update=remotes:WaitForChild("Update")
 local gui=Instance.new("ScreenGui");gui.Name="CleanHUD";gui.ResetOnSpawn=false;gui.IgnoreGuiInset=false;gui.Parent=player:WaitForChild("PlayerGui")
 player.CameraMaxZoomDistance=130
-local overview=false;local currentView;local lowGraphics=false;local viewAngle=.85;local lastFrame=0;local frames=0;local lastFps=os.clock()
+local overview=false;local currentView;local controls;task.spawn(function() local ok,result=pcall(function() return require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls() end);if ok then controls=result;if overview then controls:Disable() end end end);local lowGraphics=false;local viewAngle=.85;local lastFrame=0;local frames=0;local lastFps=os.clock()
 gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
 local ink=Color3.fromRGB(32,47,64);local paper=Color3.fromRGB(250,252,255);local green=Color3.fromRGB(111,230,171);local gold=Color3.fromRGB(255,215,109);local blue=Color3.fromRGB(164,209,250);local mutedText=Color3.fromRGB(94,114,133)
 local function round(o,r) local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,r or 12);c.Parent=o end
@@ -601,8 +608,8 @@ local perfLabel=label(gui,"",UDim2.new(1,-166,0,251),UDim2.fromOffset(154,20),11
 local function setOverview(value)
  overview=value;local cam=workspace.CurrentCamera;if not cam then return end
  towerBtn.Text=overview and "PLAY VIEW [V]" or "TOWER VIEW [V]"
- if overview then cam.CameraType=Enum.CameraType.Scriptable
- else cam.CameraType=Enum.CameraType.Custom;local hum=player.Character and player.Character:FindFirstChildOfClass("Humanoid");if hum then cam.CameraSubject=hum end end
+ if overview then if controls then controls:Disable() end;cam.CameraType=Enum.CameraType.Scriptable
+ else if controls then controls:Enable() end;cam.CameraType=Enum.CameraType.Custom;local hum=player.Character and player.Character:FindFirstChildOfClass("Humanoid");if hum then cam.CameraSubject=hum end end
 end
 towerBtn.Activated:Connect(function() setOverview(not overview) end)
 qualityBtn.Activated:Connect(function()
@@ -630,8 +637,8 @@ RunService.RenderStepped:Connect(function(dt)
  if overview and cam and v and v.origin then
   if UserInputService:IsKeyDown(Enum.KeyCode.Left) or UserInputService:IsKeyDown(Enum.KeyCode.A) then viewAngle-=dt*.8 end
   if UserInputService:IsKeyDown(Enum.KeyCode.Right) or UserInputService:IsKeyDown(Enum.KeyCode.D) then viewAngle+=dt*.8 end
-  local floors=math.min(4,(v.level-1)%256);local center=v.origin-Vector3.new(0,floors*12,0);local distance=math.max(v.width or 72,v.depth or 54)*1.35+floors*12
-  local target=CFrame.lookAt(center+Vector3.new(math.sin(viewAngle)*distance,35+floors*9,math.cos(viewAngle)*distance),center)
+  local floors=math.min(4,(v.level-1)%256);local center=v.origin-Vector3.new(0,floors*11,0);local distance=math.max(v.width or 72,v.depth or 54)*1.25+floors*13
+  local target=CFrame.lookAt(center+Vector3.new(math.sin(viewAngle)*distance,22+floors*5,math.cos(viewAngle)*distance),center)
   cam.CFrame=cam.CFrame:Lerp(target,1-math.exp(-dt*9))
  end
 end)

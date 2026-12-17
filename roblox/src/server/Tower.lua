@@ -38,11 +38,18 @@ function Tower.build(parent,base,level)
  end
  for _,child in ipairs(root:GetChildren()) do if not wanted[child.Name] then child:Destroy() end end
  local lower=y-(level-first)*Economy.FloorHeight-2
- local bottom=math.max(-8,lower-220)
+ local bottom=-8
  local function structural(name,pos,size,c)
   local o=p(root,name,pos,size,c,nil,Enum.Material.Metal,false);o.CastShadow=false;return o
  end
- if lower>bottom then structural("TowerCore",Vector3.new(base.X,(lower+bottom)/2,base.Z),Vector3.new(32,lower-bottom,28),0x536e83) end
+ -- Segmented core reaches the ground without exceeding Roblox's maximum part dimensions.
+ local top=lower
+ while top>bottom do
+  local bottomSegment=math.max(bottom,top-1000)
+  structural("TowerCore",Vector3.new(base.X,(top+bottomSegment)/2,base.Z),Vector3.new(32,top-bottomSegment,28),0x536e83)
+  top=bottomSegment
+ end
+ structural("TowerPodium",Vector3.new(base.X,-4,base.Z),Vector3.new(83,8,67),0x8195a5)
  local h=Economy.house(level);local dz=h.depth*1.5+5
  structural("LiftShaft",Vector3.new(base.X,y-35,base.Z+dz),Vector3.new(8,85,5),0x344c65)
  structural("LiftBeacon",Vector3.new(base.X,y+7,base.Z+dz),Vector3.new(7,.4,5),0x7bd8bf)

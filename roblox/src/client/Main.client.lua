@@ -14,7 +14,7 @@ end
 local action=remotes:WaitForChild("Action");local update=remotes:WaitForChild("Update")
 local gui=Instance.new("ScreenGui");gui.Name="CleanHUD";gui.ResetOnSpawn=false;gui.IgnoreGuiInset=false;gui.Parent=player:WaitForChild("PlayerGui")
 player.CameraMaxZoomDistance=130
-local overview=false;local currentView;local lowGraphics=false;local viewAngle=.85;local lastFrame=0;local frames=0;local lastFps=os.clock()
+local overview=false;local currentView;local controls;task.spawn(function() local ok,result=pcall(function() return require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls() end);if ok then controls=result;if overview then controls:Disable() end end end);local lowGraphics=false;local viewAngle=.85;local lastFrame=0;local frames=0;local lastFps=os.clock()
 gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
 local ink=Color3.fromRGB(32,47,64);local paper=Color3.fromRGB(250,252,255);local green=Color3.fromRGB(111,230,171);local gold=Color3.fromRGB(255,215,109);local blue=Color3.fromRGB(164,209,250);local mutedText=Color3.fromRGB(94,114,133)
 local function round(o,r) local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,r or 12);c.Parent=o end
@@ -52,8 +52,8 @@ local perfLabel=label(gui,"",UDim2.new(1,-166,0,251),UDim2.fromOffset(154,20),11
 local function setOverview(value)
  overview=value;local cam=workspace.CurrentCamera;if not cam then return end
  towerBtn.Text=overview and "PLAY VIEW [V]" or "TOWER VIEW [V]"
- if overview then cam.CameraType=Enum.CameraType.Scriptable
- else cam.CameraType=Enum.CameraType.Custom;local hum=player.Character and player.Character:FindFirstChildOfClass("Humanoid");if hum then cam.CameraSubject=hum end end
+ if overview then if controls then controls:Disable() end;cam.CameraType=Enum.CameraType.Scriptable
+ else if controls then controls:Enable() end;cam.CameraType=Enum.CameraType.Custom;local hum=player.Character and player.Character:FindFirstChildOfClass("Humanoid");if hum then cam.CameraSubject=hum end end
 end
 towerBtn.Activated:Connect(function() setOverview(not overview) end)
 qualityBtn.Activated:Connect(function()
@@ -81,8 +81,8 @@ RunService.RenderStepped:Connect(function(dt)
  if overview and cam and v and v.origin then
   if UserInputService:IsKeyDown(Enum.KeyCode.Left) or UserInputService:IsKeyDown(Enum.KeyCode.A) then viewAngle-=dt*.8 end
   if UserInputService:IsKeyDown(Enum.KeyCode.Right) or UserInputService:IsKeyDown(Enum.KeyCode.D) then viewAngle+=dt*.8 end
-  local floors=math.min(4,(v.level-1)%256);local center=v.origin-Vector3.new(0,floors*12,0);local distance=math.max(v.width or 72,v.depth or 54)*1.35+floors*12
-  local target=CFrame.lookAt(center+Vector3.new(math.sin(viewAngle)*distance,35+floors*9,math.cos(viewAngle)*distance),center)
+  local floors=math.min(4,(v.level-1)%256);local center=v.origin-Vector3.new(0,floors*11,0);local distance=math.max(v.width or 72,v.depth or 54)*1.25+floors*13
+  local target=CFrame.lookAt(center+Vector3.new(math.sin(viewAngle)*distance,22+floors*5,math.cos(viewAngle)*distance),center)
   cam.CFrame=cam.CFrame:Lerp(target,1-math.exp(-dt*9))
  end
 end)
