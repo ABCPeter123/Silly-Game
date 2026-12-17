@@ -10,6 +10,7 @@ local action=Instance.new("RemoteEvent");action.Name="Action";action.Parent=remo
 local update=Instance.new("RemoteEvent");update.Name="Update";update.Parent=remotes
 local plots=Instance.new("Folder");plots.Name="CleaningPlots";plots.Parent=Workspace
 local sessions,slots={},{}
+local lobby=Instance.new('SpawnLocation');lobby.Name='LoadingLobby';lobby.Anchored=true;lobby.Size=Vector3.new(25,1,25);lobby.Position=Vector3.new(0,12,-180);lobby.Neutral=true;lobby.Duration=0;lobby.Parent=Workspace
 Lighting.ClockTime=14;Lighting.Brightness=2.5;Lighting.GlobalShadows=true;Lighting.Ambient=Color3.fromRGB(115,125,145);Lighting.OutdoorAmbient=Color3.fromRGB(150,161,179)
 local atmosphere=Instance.new("Atmosphere");atmosphere.Density=.18;atmosphere.Haze=.8;atmosphere.Color=Color3.fromRGB(211,230,255);atmosphere.Parent=Lighting
 local correction=Instance.new("ColorCorrectionEffect");correction.Saturation=.09;correction.Contrast=.04;correction.Parent=Lighting
@@ -25,10 +26,21 @@ local function send(p,v)
  for _,u in ipairs(Economy.Upgrades) do table.insert(upgrades,{key=u.key,name=u.name,desc=u.desc,level=s.levels[u.key],price=Economy.cost(u,s.levels[u.key])}) end
  update:FireClient(p,{cash=s.cash,level=s.level,house=h.name,jobs=s.jobs,cleaned=s.cleaned,left=v.left,total=v.total,done=s.completed==true,rate=Economy.rate(s),auto=v.auto,combo=v.combo,upgrades=upgrades,nextHouse=Economy.house(s.level+1).name,bonus=math.ceil(h.bonus*v.stats.pay),target=v.target,studio=v.studio,offline=v.offline})
 end
+local function equipMop(character)
+ if character:FindFirstChild('CleaningMop') then return end
+ local hand=character:FindFirstChild('RightHand') or character:FindFirstChild('Right Arm');if not hand then return end
+ local model=Instance.new('Model');model.Name='CleaningMop';model.Parent=character
+ local function piece(name,size,c,cf)
+  local part=Instance.new('Part');part.Name=name;part.Size=size;part.Color=c;part.Material=Enum.Material.SmoothPlastic;part.Massless=true;part.CanCollide=false;part.CanTouch=false;part.CanQuery=false;part.CFrame=hand.CFrame*cf;part.Parent=model;local weld=Instance.new('WeldConstraint');weld.Part0=hand;weld.Part1=part;weld.Parent=part
+ end
+ piece('Handle',Vector3.new(.16,3.7,.16),Color3.fromRGB(202,166,112),CFrame.new(0,-1.15,-.35)*CFrame.Angles(.25,0,0))
+ piece('MopHead',Vector3.new(1.65,.35,.75),Color3.fromRGB(39,185,222),CFrame.new(0,-2.93,-.8))
+ piece('Microfiber',Vector3.new(1.55,.18,.7),Color3.fromRGB(235,248,255),CFrame.new(0,-3.17,-.8))
+end
 local function teleport(p,v)
  local character=p.Character;if not character or not v.world then return end
  local hum=character:FindFirstChildOfClass("Humanoid");if hum then hum.WalkSpeed=v.stats.speed end
- character:PivotTo(CFrame.new(v.world.spawn));local root=character:FindFirstChild("HumanoidRootPart");if root then root.AssemblyLinearVelocity=Vector3.zero end
+ equipMop(character);character:PivotTo(CFrame.new(v.world.spawn));local root=character:FindFirstChild("HumanoidRootPart");if root then root.AssemblyLinearVelocity=Vector3.zero end
 end
 local function build(p,v)
  if v.world then v.world.root:Destroy() end

@@ -1,0 +1,22 @@
+# Clean the House! Roblox edition
+
+Native Luau port. The React edition remains unchanged.
+
+## Quick start
+
+1. Download [CleanTheHouse.rbxlx](./CleanTheHouse.rbxlx) using GitHub's download raw file control.
+2. Open it in Roblox Studio with File > Open from File, then press Play.
+3. Alternative: open a new Baseplate, open View > Command Bar in edit mode, paste the entire contents of [Install.lua](./Install.lua), and press Enter. Press Play. The installer replaces only the three named Clean* folders.
+4. Publish via File > Publish to Roblox. To test persistence inside Studio, enable Studio Access to API Services in the experience's Security settings. Prefer a separate test experience since Studio can access production DataStores.
+
+## Rojo development
+
+From this directory run `rojo serve` and connect the Studio Rojo plugin, or build with `rojo build -o CleanTheHouse.rbxlx`.
+
+## Gameplay
+
+WASD or mobile thumbstick, mouse camera. Auto-clean starts on. Turn it off and hold E or CLEAN for manual cleaning. B opens upgrades. Ten distinct themes rotate with procedural mirrored/jittered layouts, expanding rooms, harder dirt and higher payouts. Complete each room to advance without a final level. The cleaning company earns money continuously online and offline. Robot vacuum, tips, power, speed and radius are upgradeable.
+
+Each player has a separate room in a shared server. The server owns economy calculations, selects targets from server-observed character positions, validates purchases and advances levels. DataStore UpdateAsync saves every 40 seconds and on leave, with a session lease. Failed live loads kick rather than overwriting data; Studio without API access uses temporary progress. Sound uses a bundled Roblox sound asset.
+
+Web progress is separate. This port needs Roblox Studio playtesting, live DataStore testing, device performance testing and sound verification before public release. Suggested initial server size: 8–12 players. Consider enabling Workspace.StreamingEnabled to reduce client rendering overhead. Client-replicated movement has not undergone comprehensive anti-exploit testing.

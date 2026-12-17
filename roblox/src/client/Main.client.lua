@@ -58,6 +58,7 @@ local soundBtn=button(gui,"SOUND: ON",UDim2.fromOffset(12,223),UDim2.fromOffset(
 soundBtn.Activated:Connect(function() soundBtn.Text=muted and "SOUND: OFF" or "SOUND: ON" end)
 button(gui,"RETURN TO ROOM",UDim2.fromOffset(12,261),UDim2.fromOffset(154,31),paper,function() action:FireServer("return") end)
 local clean=button(gui,"CLEAN",UDim2.new(.5,-55,1,-60),UDim2.fromOffset(110,42),green,function() action:FireServer("clean") end)
+local target=label(gui,'',UDim2.new(.5,-95,1,-93),UDim2.fromOffset(190,24),13,ink);target.TextXAlignment=Enum.TextXAlignment.Center;target.TextStrokeColor3=paper;target.TextStrokeTransparency=.15
 local combo=label(gui,"",UDim2.new(.5,-100,0,140),UDim2.fromOffset(200,32),20,gold);combo.TextXAlignment=Enum.TextXAlignment.Center;combo.TextStrokeTransparency=.2
 local toast=label(gui,"",UDim2.new(.5,-140,.25,0),UDim2.fromOffset(280,55),24,green);toast.TextXAlignment=Enum.TextXAlignment.Center;toast.TextStrokeTransparency=.2
 local complete=panel(gui,UDim2.fromScale(.5,.5),UDim2.new(.86,0,0,190));complete.AnchorPoint=Vector2.new(.5,.5);complete.Visible=false;complete.ZIndex=4
@@ -82,7 +83,7 @@ update.OnClientEvent:Connect(function(v)
  end
  current=v;cash.Text="$"..money(v.cash);income.Text=string.format("+$%.2f/sec passive",v.rate);count.Text=money(v.cleaned).." messes • "..v.jobs.." jobs";level.Text="LEVEL "..v.level.." / ∞";title.Text=v.house
  local pct=v.total>0 and (v.total-v.left)/v.total or 1;TweenService:Create(fill,TweenInfo.new(.16),{Size=UDim2.fromScale(pct,1)}):Play();progress.Text=string.format("%d%% clean • %d/%d",math.floor(pct*100+.5),v.total-v.left,v.total);bonus.Text="Bonus: $"..money(v.bonus);auto.Text=v.auto and "AUTO CLEAN: ON" or "AUTO CLEAN: OFF";auto.BackgroundColor3=v.auto and green or paper
- combo.Text=v.combo>=2 and tostring(v.combo).." CLEAN STREAK!" or "";complete.Visible=v.done;heading.Text="LEVEL "..v.level.." COMPLETE!";nextText.Text="Next: "..v.nextHouse
+ target.Text=v.target and ('CLEANING '..math.floor((1-v.target)*100)..'%') or '';combo.Text=v.combo>=2 and tostring(v.combo).." CLEAN STREAK!" or "";complete.Visible=v.done;heading.Text="LEVEL "..v.level.." COMPLETE!";nextText.Text="Next: "..v.nextHouse
  for _,u in ipairs(v.upgrades) do local r=rows[u.key] or rowFor(u);r.level.Text="LEVEL "..u.level;r.buy.Text="$"..money(u.price);r.buy.BackgroundColor3=v.cash>=u.price and green or Color3.fromRGB(200,209,218);r.buy.Active=v.cash>=u.price end
  if not offlineShown and v.offline>=1 then offlineShown=true;earned.Text="+$"..money(v.offline);welcome.Visible=true end
  if v.studio then count.Text="STUDIO • temporary save" end
@@ -92,3 +93,14 @@ UserInputService.InputBegan:Connect(function(input,processed)
  if input.KeyCode==Enum.KeyCode.B then shop.Visible=not shop.Visible elseif input.KeyCode==Enum.KeyCode.E then action:FireServer("clean") end
 end)
 task.spawn(function() while not current do action:FireServer("ready");task.wait(1) end end)
+
+local holding=false
+clean.MouseButton1Down:Connect(function() holding=true end);clean.MouseButton1Up:Connect(function() holding=false end)
+UserInputService.InputEnded:Connect(function(i) if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then holding=false end end)
+task.spawn(function() while true do task.wait(.22);if holding or UserInputService:IsKeyDown(Enum.KeyCode.E) then action:FireServer("clean") end end end)
+local function responsive()
+ local cam=workspace.CurrentCamera;if not cam then return end;local small=cam.ViewportSize.X<500
+ wallet.Size=UDim2.fromOffset(small and 154 or 190,112);job.Size=UDim2.fromOffset(small and 160 or 205,114)
+ cash.TextSize=small and 22 or 27;title.TextSize=small and 14 or 17
+end
+if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(responsive) end;responsive()
