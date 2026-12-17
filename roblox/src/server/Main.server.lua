@@ -68,6 +68,20 @@ local function styleEquipment(p,v)
  equipMop(character)
  local mop=character:FindFirstChild("CleaningMop");local head=mop and mop:FindFirstChild("MopHead")
  local weapon=Economy.weapon(v.state.equipped)
+ if mop then
+  local old=mop:FindFirstChild("WeaponForm");if old then old:Destroy() end
+  local form=Instance.new("Folder");form.Name="WeaponForm";form.Parent=mop
+  if head and weapon.id~="mop" then
+   local function add(name,size,offset,material)
+    local part=Instance.new("Part");part.Name=name;part.Size=size;part.CFrame=head.CFrame*CFrame.new(offset);part.Color=Color3.fromRGB(bit32.extract(weapon.color,16,8),bit32.extract(weapon.color,8,8),bit32.extract(weapon.color,0,8));part.Material=material;part.Massless=true;part.CanCollide=false;part.CanTouch=false;part.CanQuery=false;part.CastShadow=false;part.Parent=form;local weld=Instance.new("WeldConstraint");weld.Part0=head;weld.Part1=part;weld.Parent=part;return part
+   end
+   if weapon.id=="foam" then add("FoamTank",Vector3.new(.65,1.3,.65),Vector3.new(0,.7,0),Enum.Material.SmoothPlastic)
+   elseif weapon.id=="vortex" then add("VacuumNozzle",Vector3.new(1.8,.7,1.3),Vector3.new(0,.25,-.3),Enum.Material.Metal)
+   elseif weapon.id=="plasma" then for _,a in ipairs({-1,1}) do add("PlasmaBlade",Vector3.new(.3,.35,1.9),Vector3.new(a*.8,.15,0),Enum.Material.Neon) end
+   elseif weapon.id=="solar" then add("HammerHead",Vector3.new(2.8,.95,1.1),Vector3.new(0,.5,0),Enum.Material.Metal)
+   elseif weapon.id=="nova" then for _,a in ipairs({-1,1}) do add("CannonBarrel",Vector3.new(.65,.65,2.2),Vector3.new(a*.52,.4,-.4),Enum.Material.Neon) end end
+  end
+ end
  if head then
   head.Color=Color3.fromRGB(bit32.extract(weapon.color,16,8),bit32.extract(weapon.color,8,8),bit32.extract(weapon.color,0,8))
   head.Size=Vector3.new(1.65+.18*(weapon.power-1),.35+.08*(weapon.power-1),.75)
@@ -240,7 +254,7 @@ action.OnServerEvent:Connect(function(p,kind,key)
  elseif kind=="craft" and type(key)=="string" then
   local weapon=Economy.weapon(key);local price=({foam=5,vortex=8,plasma=14,solar=22,nova=35})[key];if price and v.state.tokens>=price then v.state.tokens-=price;v.state.inventory[key]=(v.state.inventory[key] or 0)+1;v.state.equipped=key;styleEquipment(p,v) end
  elseif kind=="pass" and type(key)=="string" then
-  for _,pass in ipairs(passes) do if pass.key==key and not v.owned[pass.key] then local id=passId(pass);if id>0 then pcall(MarketplaceService.PromptGamePassPurchase,MarketplaceService,p,id) end;break end end
+  for _,pass in ipairs(passes) do if pass.key==key and not v.owned[pass.key] then local id=passId(pass);if id>0 then for _,offer in ipairs(v.passView or {}) do if offer.key==key and offer.available then pcall(MarketplaceService.PromptGamePassPurchase,MarketplaceService,p,id);break end end end;break end end
  elseif kind=="next" and v.state.completed then ascend(p,v);return
  elseif kind=="sweep" and v.state.charge>=100 and not v.state.completed then
   local root=p.Character and p.Character:FindFirstChild("HumanoidRootPart");local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid");if not root or not hum or hum.Health<=0 then return end

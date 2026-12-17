@@ -35,7 +35,7 @@ function Data.save(session,release)
  if session.studio then return true end
  if session.saving then return false end
  session.saving=true
- local state=table.clone(session.state);state.levels=table.clone(state.levels);if state.remaining then state.remaining=table.clone(state.remaining) end
+ local state=table.clone(session.state);state.levels=table.clone(state.levels);state.inventory=table.clone(state.inventory);if state.remaining then state.remaining=table.clone(state.remaining) end
  local ok,result=retry(function()
   return getStore():UpdateAsync(session.key,function(old)
    if type(old)~="table" or not old.lock or old.lock.token~=session.token then return nil end
