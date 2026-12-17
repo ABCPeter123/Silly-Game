@@ -90,7 +90,7 @@ RunService.RenderStepped:Connect(function(dt)
   if UserInputService:IsKeyDown(Enum.KeyCode.Left) or UserInputService:IsKeyDown(Enum.KeyCode.A) then viewAngle-=dt*.8 end
   if UserInputService:IsKeyDown(Enum.KeyCode.Right) or UserInputService:IsKeyDown(Enum.KeyCode.D) then viewAngle+=dt*.8 end
   local floors=math.min(5,(v.level-1)%256);local center=v.origin-Vector3.new(0,floors*Economy.FloorHeight*.5,0);local distance=math.max(v.width or 72,v.depth or 54)*1.15+floors*7
-  local target=CFrame.lookAt(center+Vector3.new(math.sin(viewAngle)*distance,25+floors*3,math.cos(viewAngle)*distance),center)
+  local target=CFrame.lookAt(center+Vector3.new(math.sin(viewAngle)*distance,38+floors*3,math.cos(viewAngle)*distance),center)
   cam.CFrame=cam.CFrame:Lerp(target,1-math.exp(-dt*9))
  end
 end)

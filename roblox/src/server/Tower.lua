@@ -49,7 +49,10 @@ function Tower.build(parent,base,level)
   structural("TowerCore",Vector3.new(base.X,(top+bottomSegment)/2,base.Z),Vector3.new(32,top-bottomSegment,28),0x536e83)
   top=bottomSegment
  end
- structural("TowerPodium",Vector3.new(base.X,-4,base.Z),Vector3.new(83,8,67),0x8195a5)
+ structural("TowerPodium",Vector3.new(base.X,-4,base.Z),Vector3.new(83,8,67),0x85939c)
+ structural("PodiumCornice",Vector3.new(base.X,.15,base.Z),Vector3.new(85,.65,69),0xd6c3a1)
+ structural("Entrance",Vector3.new(base.X,-3,base.Z+33.7),Vector3.new(15,6,.4),0x33495b)
+ structural("EntranceCanopy",Vector3.new(base.X,.8,base.Z+35),Vector3.new(20,.55,6),0xd6c3a1)
  local h=Economy.house(level);local dz=h.depth*1.5+5
  -- Four continuous corner supports connect the slabs without hiding the interiors.
  local span=math.min(10,level-1,(level-1)%Economy.SectorFloors)*Economy.FloorHeight+4
@@ -61,24 +64,43 @@ function Tower.skyline(parent)
  if parent:FindFirstChild("Skyline") then return end
  local model=Instance.new("Folder");model.Name="Skyline";model.Parent=parent
  local rng=Random.new(883)
- local function box(name,pos,size,hex,mat)
-  local o=p(model,name,pos,size,hex,nil,mat,false);o.CastShadow=false;return o
+ local function box(name,pos,size,hex,mat,shape)
+  local o=p(model,name,pos,size,hex,shape,mat,false);o.CastShadow=false;return o
  end
- box("CityGround",Vector3.new(0,-10,0),Vector3.new(1800,1,1800),0xc8d5c3,Enum.Material.Grass)
+ box("CityGround",Vector3.new(0,-10,0),Vector3.new(1800,1,1800),0xb3c6a9,Enum.Material.Grass)
  for i=-4,4 do
-  box("Road",Vector3.new(i*150,-9.3,0),Vector3.new(19,.2,1400),0x6b7d8a)
-  box("Road",Vector3.new(0,-9.3,i*150),Vector3.new(1400,.2,19),0x6b7d8a)
+  box("Road",Vector3.new(i*170-85,-9.3,0),Vector3.new(18,.2,1500),0x505c68,Enum.Material.Asphalt)
+  box("Road",Vector3.new(0,-9.3,i*170-85),Vector3.new(1500,.2,18),0x505c68,Enum.Material.Asphalt)
  end
+ -- A real urban grid with stepped rooftops and contrasting window bands.
  for i=1,28 do
-  local angle=i*math.pi*2/28;local dist=265+rng:NextNumber(0,135);local height=rng:NextNumber(30,145);local x=math.cos(angle)*dist;local z=math.sin(angle)*dist;local w=rng:NextNumber(16,31);local d=rng:NextNumber(16,28)
-  box("Building",Vector3.new(x,height/2-9,z),Vector3.new(w,height,d),({0xb0c5d2,0xd1dce0,0x8ea5b8,0xadc0b6})[i%4+1],Enum.Material.Concrete)
-  box("Roof",Vector3.new(x,height-8.6,z),Vector3.new(w+1,.8,d+1),0xe4e8e7)
-  -- Opaque window bands keep the skyline cheap to render.
+  local angle=i*math.pi*2/28;local dist=285+rng:NextNumber(0,145)
+  local x=math.cos(angle)*dist;local z=math.sin(angle)*dist
+  local height=rng:NextNumber(38,155);local w=rng:NextNumber(24,42);local d=rng:NextNumber(23,37)
+  local colors={0xd5d6cd,0xc3cdd1,0x91a6b5,0xb1bdb4};local color=colors[i%4+1]
+  box("Building",Vector3.new(x,height/2-9,z),Vector3.new(w,height,d),color,Enum.Material.Concrete)
+  box("RoofCornice",Vector3.new(x,height-8.6,z),Vector3.new(w+1.5,.85,d+1.5),0xe4e2d7,Enum.Material.Concrete)
   for _,a in ipairs({-1,1}) do
-   local band=box("WindowBand",Vector3.new(x+a*(w/2+.08),height*.48-9,z),Vector3.new(.14,height*.76,d*.72),0x6989a3)
-   local front=box("WindowBand",Vector3.new(x,height*.48-9,z+a*(d/2+.08)),Vector3.new(w*.72,height*.76,.14),0x6989a3)
+   box("WindowBand",Vector3.new(x+a*(w/2+.08),height*.49-9,z),Vector3.new(.13,height*.83,d*.73),0x59758b,Enum.Material.SmoothPlastic)
+   box("WindowBand",Vector3.new(x,height*.49-9,z+a*(d/2+.08)),Vector3.new(w*.73,height*.83,.13),0x59758b,Enum.Material.SmoothPlastic)
+   -- Two vertical mullions per face at near skyline scale.
+   box("FacadePier",Vector3.new(x+a*(w/2+.2),height*.49-9,z),Vector3.new(.32,height*.83,.45),color)
+   box("FacadePier",Vector3.new(x,height*.49-9,z+a*(d/2+.2)),Vector3.new(.45,height*.83,.32),color)
   end
-  if i%3==0 then box("Penthouse",Vector3.new(x,height-5,z),Vector3.new(w*.48,6,d*.48),0xdbe4e6) end
+  if i%3==0 then box("Penthouse",Vector3.new(x,height-5,z),Vector3.new(w*.57,7,d*.57),0xe0e2db,Enum.Material.Concrete) end
+ end
+ -- Low-poly tree canopies and paved plazas near the first row of player towers.
+ for i=0,7 do
+  local x=i*170
+  box("Plaza",Vector3.new(x,-9.1,0),Vector3.new(130,.45,114),0xdcd4bf,Enum.Material.Concrete)
+  for _,a in ipairs({-1,1}) do
+   for _,z in ipairs({-45,45}) do
+    local tx=x+a*54
+    box("Planter",Vector3.new(tx,-8.65,z),Vector3.new(7,1.1,7),0xa2a79c,Enum.Material.Concrete)
+    box("Trunk",Vector3.new(tx,-5.4,z),Vector3.new(.7,6,.7),0x9c7757,Enum.Material.Wood)
+    box("Canopy",Vector3.new(tx,-1.6,z),Vector3.new(7,7.8,7),0x80ad86,Enum.Material.SmoothPlastic,Enum.PartType.Ball)
+   end
+  end
  end
 end
 return Tower

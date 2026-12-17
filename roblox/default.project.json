@@ -25,6 +25,12 @@
         "StreamingMinRadius": 128,
         "StreamingTargetRadius": 384
       }
+    },
+    "Lighting": {
+      "$properties": {
+        "LightingStyle": "Realistic",
+        "PrioritizeLightingQuality": true
+      }
     }
   }
 }
