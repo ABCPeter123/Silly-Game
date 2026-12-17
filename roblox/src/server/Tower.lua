@@ -10,7 +10,7 @@ local function shell(parent,origin,level)
  box("Slab",0,-.55,0,w+2,1.1,d+2,0x526778,Enum.Material.Concrete)
  box("BackWall",0,4,-d/2,w,8,.5,h.color)
  for _,a in ipairs({-1,1}) do
-  for _,b in ipairs({-1,1}) do box("Column",a*w/2,10,b*d/2,1.1,20,1.1,0x5d7488,Enum.Material.Metal) end
+  for _,b in ipairs({-1,1}) do box("Column",a*w/2,6,b*d/2,1.1,12,1.1,0x5d7488,Enum.Material.Metal) end
   box("Rail",a*w/2,2,0,.45,.4,d,0x8ba5b9,Enum.Material.Metal)
   box("Rail",0,2,a*d/2,w,.4,.45,0x8ba5b9,Enum.Material.Metal)
  end
@@ -51,6 +51,9 @@ function Tower.build(parent,base,level)
  end
  structural("TowerPodium",Vector3.new(base.X,-4,base.Z),Vector3.new(83,8,67),0x8195a5)
  local h=Economy.house(level);local dz=h.depth*1.5+5
+ -- Four continuous corner supports connect the slabs without hiding the interiors.
+ local span=math.min(10,level-1,(level-1)%Economy.SectorFloors)*Economy.FloorHeight+4
+ for _,a in ipairs({-1,1}) do for _,b in ipairs({-1,1}) do structural("EdgeSupport",Vector3.new(base.X+a*h.width*1.5,y-span/2+2,base.Z+b*h.depth*1.5),Vector3.new(1.45,span,1.45),0x42576d) end end
  structural("LiftShaft",Vector3.new(base.X,y-35,base.Z+dz),Vector3.new(8,85,5),0x344c65)
  structural("LiftBeacon",Vector3.new(base.X,y+7,base.Z+dz),Vector3.new(7,.4,5),0x7bd8bf)
 end
@@ -61,16 +64,20 @@ function Tower.skyline(parent)
  local function box(name,pos,size,hex,mat)
   local o=p(model,name,pos,size,hex,nil,mat,false);o.CastShadow=false;return o
  end
- box("CityGround",Vector3.new(0,-10,0),Vector3.new(1800,1,1800),0xadc4b2,Enum.Material.Grass)
+ box("CityGround",Vector3.new(0,-10,0),Vector3.new(1800,1,1800),0xc8d5c3,Enum.Material.Grass)
  for i=-4,4 do
   box("Road",Vector3.new(i*150,-9.3,0),Vector3.new(19,.2,1400),0x6b7d8a)
   box("Road",Vector3.new(0,-9.3,i*150),Vector3.new(1400,.2,19),0x6b7d8a)
  end
- for i=1,42 do
+ for i=1,28 do
   local angle=i*math.pi*2/42;local dist=265+rng:NextNumber(0,135);local height=rng:NextNumber(30,145);local x=math.cos(angle)*dist;local z=math.sin(angle)*dist;local w=rng:NextNumber(16,31);local d=rng:NextNumber(16,28)
   box("Building",Vector3.new(x,height/2-9,z),Vector3.new(w,height,d),({0xb0c5d2,0xd1dce0,0x8ea5b8,0xadc0b6})[i%4+1],Enum.Material.Concrete)
   box("Roof",Vector3.new(x,height-8.6,z),Vector3.new(w+1,.8,d+1),0xe4e8e7)
-  for _,a in ipairs({-1,1}) do box("WindowBand",Vector3.new(x+a*(w/2+.08),height*.48-9,z),Vector3.new(.14,height*.76,d*.72),0x718fa6);box("WindowBand",Vector3.new(x,height*.48-9,z+a*(d/2+.08)),Vector3.new(w*.72,height*.76,.14),0x718fa6) end
+  -- Opaque window bands keep the skyline cheap to render.
+  for _,a in ipairs({-1,1}) do
+   local band=box("WindowBand",Vector3.new(x+a*(w/2+.08),height*.48-9,z),Vector3.new(.14,height*.76,d*.72),0x6989a3)
+   local front=box("WindowBand",Vector3.new(x,height*.48-9,z+a*(d/2+.08)),Vector3.new(w*.72,height*.76,.14),0x6989a3)
+  end
   if i%3==0 then box("Penthouse",Vector3.new(x,height-5,z),Vector3.new(w*.48,6,d*.48),0xdbe4e6) end
  end
 end

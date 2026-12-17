@@ -62,8 +62,8 @@ function World.build(parent,origin,h,remaining,archive)
  for ix=0,1 do for iz=0,1 do part(root,"Floor",origin+Vector3.new((ix-.5)*w*SCALE/2,-.5,(iz-.5)*d*SCALE/2),Vector3.new(w*SCALE/2,1,d*SCALE/2),floorColors[ix*2+iz+1],nil,(h.kind=="home" or h.kind=="cafe" or h.kind=="hotel") and ix==0 and Enum.Material.WoodPlanks or (h.kind=="garage" and Enum.Material.Concrete or Enum.Material.SmoothPlastic)) end end
  for _,a in ipairs({-1,1}) do part(root,"Rim",origin+Vector3.new(a*w*SCALE/2,.65,0),Vector3.new(.7,1.3,d*SCALE),h.color);part(root,"Rim",origin+Vector3.new(0,.65,a*d*SCALE/2),Vector3.new(w*SCALE,1.3,.7),h.color) end
  -- Architectural details use lightweight anchored primitives.
- local trim=0x344f67;local W,D=w*SCALE,d*SCALE
- part(root,"Slab",origin+Vector3.new(0,-1.15,0),Vector3.new(W+2,.7,D+2),trim)
+ local trim=0x35485e;local W,D=w*SCALE,d*SCALE
+ part(root,"Slab",origin+Vector3.new(0,-1.15,0),Vector3.new(W+2,1.05,D+2),trim)
  for _,a in ipairs({-1,1}) do
   -- Open railings avoid expensive layers of transparent glass and preserve sightlines.
   for _,fraction in ipairs({-.33,0,.33}) do
@@ -100,6 +100,16 @@ function World.build(parent,origin,h,remaining,archive)
  if archive then
   for _,obj in ipairs(root:GetDescendants()) do if obj:IsA("BasePart") then obj.CastShadow=false;obj.CanCollide=false;obj.CanQuery=false end end
   return {root=root,origin=origin,width=W,depth=D}
+ end
+ -- Premium stylized interior details, no new dynamic lights.
+ for _,a in ipairs({-1,1}) do
+  part(root,"FacadeTrim",origin+Vector3.new(a*(W/2+.2),-.78,0),Vector3.new(.36,.24,D+1.5),0xe7c895,nil,Enum.Material.Metal,false)
+  part(root,"FacadeTrim",origin+Vector3.new(0,-.78,a*(D/2+.2)),Vector3.new(W+1.5,.24,.36),0xe7c895,nil,Enum.Material.Metal,false)
+ end
+ for i=-1,1 do
+  local x=i*W/3
+  part(root,"WallPanel",origin+Vector3.new(x+W/7,3.6,-D/2+.45),Vector3.new(3.1,3.4,.22),h.accent,nil,Enum.Material.SmoothPlastic,false)
+  part(root,"PanelInset",origin+Vector3.new(x+W/7,3.6,-D/2+.59),Vector3.new(2.65,2.9,.06),0xf0e7d9,nil,nil,false)
  end
  -- Architectural lighting, acoustic panels and decorative artwork do not alter the dirt RNG.
  for i=-1,1 do
@@ -161,6 +171,23 @@ end
 function World.sweep(parent,position,radius)
  local p=part(parent,"SweepWave",position+Vector3.new(0,.3,0),Vector3.new(.1,1,1),0x73f2dd,Enum.PartType.Cylinder,Enum.Material.Neon,false);p.CFrame*=CFrame.Angles(0,0,math.pi/2);p.Transparency=.6
  TweenService:Create(p,TweenInfo.new(.35,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Size=Vector3.new(.1,radius*2,radius*2),Transparency=1}):Play();Debris:AddItem(p,.5)
+end
+function World.boss(parent,position,info)
+ local model=Instance.new("Model");model.Name="GrimeBoss";model.Parent=parent
+ local body=part(model,"Body",position+Vector3.new(0,3.2,0),Vector3.new(6,6,5),info.color,Enum.PartType.Ball,nil,false);model.PrimaryPart=body
+ local function detail(name,offset,size,color,shape,material)
+  return part(model,name,body.Position+offset,size,color,shape,material,false)
+ end
+ for _,a in ipairs({-1,1}) do
+  detail("Arm",Vector3.new(a*3.2,-.2,0),Vector3.new(2.5,3.5,2.5),info.color,Enum.PartType.Ball)
+  detail("Eye",Vector3.new(a*1.05,.8,-2.25),Vector3.new(.8,.8,.45),0xffe299,Enum.PartType.Ball,Enum.Material.Neon)
+  detail("Boot",Vector3.new(a*1.65,-2.8,0),Vector3.new(2,1.1,2.7),0x38495f)
+ end
+ detail("Brow",Vector3.new(0,1.55,-2.1),Vector3.new(3,.35,.5),0x35445d)
+ detail("Mouth",Vector3.new(0,-.8,-2.45),Vector3.new(1.7,.28,.18),0x35445d)
+ detail("Crown",Vector3.new(0,3.3,0),Vector3.new(2.4,.65,2.4),0xffd877,nil,Enum.Material.Metal)
+ local ring=part(parent,"BossWarning",position+Vector3.new(0,.15,0),Vector3.new(.09,18,18),0xf19b68,Enum.PartType.Cylinder,Enum.Material.Neon,false);ring.CFrame*=CFrame.Angles(0,0,math.pi/2);ring.Transparency=1
+ return {model=model,body=body,ring=ring,position=position}
 end
 function World.robot(parent,position)
  local p=part(parent,"RobotVacuum",position,Vector3.new(.7,2.5,2.5),0x6576ed,Enum.PartType.Cylinder,nil,false);p.CFrame*=CFrame.Angles(0,0,math.pi/2);return p
