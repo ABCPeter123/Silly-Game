@@ -19,9 +19,26 @@ local function styleEquipment(p,v)
  if mop then
   local old=mop:FindFirstChild("WeaponForm");if old then old:Destroy() end
   local form=Instance.new("Folder");form.Name="WeaponForm";form.Parent=mop
-  if head and weapon.id~="mop" then
+  if head then
    local function add(name,size,offset,material)
     local part=Instance.new("Part");part.Name=name;part.Size=size;part.CFrame=head.CFrame*CFrame.new(offset);part.Color=Color3.fromRGB(bit32.extract(weapon.color,16,8),bit32.extract(weapon.color,8,8),bit32.extract(weapon.color,0,8));part.Material=material;part.Massless=true;part.CanCollide=false;part.CanTouch=false;part.CanQuery=false;part.CastShadow=false;part.Parent=form;local weld=Instance.new("WeldConstraint");weld.Part0=head;weld.Part1=part;weld.Parent=part;return part
+   end
+   local tier=Economy.evolution(v.state.levels.power)
+   for stage=2,tier do
+    local side=stage%2==0 and -1 or 1
+    local offset=Vector3.new(side*(.72+(stage-2)*.18),.18,-.12)
+    local housing=add("EvolutionHousing",Vector3.new(.46,.7,1.24),offset,Enum.Material.Metal)
+    housing.Color=Color3.fromRGB(28,43,64)
+    add("EvolutionCore",Vector3.new(.24,.3,1.35),offset+Vector3.new(0,.25,0),Enum.Material.Neon)
+   end
+   if tier>=3 then
+    add("Reactor",Vector3.new(.58,1.35,.58),Vector3.new(0,.85,.1),Enum.Material.Metal)
+    add("ReactorLight",Vector3.new(.32,1.1,.64),Vector3.new(0,.85,.1),Enum.Material.Neon)
+   end
+   if tier>=4 then
+    for side=-1,1,2 do
+     add("ArcBlade",Vector3.new(.12,.45,2.1),Vector3.new(side*1.25,.3,0),Enum.Material.Neon)
+    end
    end
    if weapon.id=="foam" then add("FoamTank",Vector3.new(.65,1.3,.65),Vector3.new(0,.7,0),Enum.Material.SmoothPlastic)
    elseif weapon.id=="vortex" then add("VacuumNozzle",Vector3.new(1.8,.7,1.3),Vector3.new(0,.25,-.3),Enum.Material.Metal)

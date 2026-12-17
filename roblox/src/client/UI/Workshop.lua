@@ -14,6 +14,13 @@ local function createWorkshop(gui,action)
  local resultText=label(armory,"Earn salvage by finishing floors and bosses.",UDim2.fromOffset(12,149),UDim2.new(1,-24,0,23),13,mutedText)
  local weaponList=Instance.new("ScrollingFrame");weaponList.BackgroundTransparency=1;weaponList.BorderSizePixel=0;weaponList.Position=UDim2.fromOffset(10,180);weaponList.Size=UDim2.new(1,-20,1,-190);weaponList.CanvasSize=UDim2.new();weaponList.AutomaticCanvasSize=Enum.AutomaticSize.Y;weaponList.ScrollBarThickness=4;weaponList.Parent=armory
  local wlLayout=Instance.new("UIListLayout");wlLayout.Padding=UDim.new(0,7);wlLayout.Parent=weaponList
+ local evolution=label(weaponList,"",UDim2.new(),UDim2.new(1,-6,0,48),14)
+ evolution.TextWrapped=true
+ local petButtons={}
+ for _,pet in ipairs(Economy.Pets) do
+  local id=pet.id
+  petButtons[id]=button(weaponList,pet.name,UDim2.new(),UDim2.new(1,-6,0,44),blue,function() action:FireServer("pet",id) end)
+ end
  local weaponRows={};local craftCosts={foam=5,vortex=8,plasma=14,solar=22,nova=35}
  for _,w in ipairs(Economy.Weapons) do
   local f=panel(weaponList,UDim2.new(),UDim2.new(1,-6,0,68))
@@ -38,6 +45,15 @@ local function createWorkshop(gui,action)
  end
 
  local function refresh(v)
+  local tier,name,nextLevel=Economy.evolution(v.powerLevel or 0)
+  evolution.Text="TOOL "..name.." / Tier "..tier..(nextLevel and (" / Next at Power "..nextLevel) or " / Fully evolved")
+  for _,pet in ipairs(Economy.Pets) do
+   local b=petButtons[pet.id]
+   local unlocked=(v.bossWins or 0)>=pet.wins
+   b.Active=unlocked
+   b.Text=pet.name.." / "..pet.desc.." / "..(unlocked and (v.pet==pet.id and "EQUIPPED" or "EQUIP") or (pet.wins.." boss wins"))
+   b.BackgroundColor3=unlocked and green or paper
+  end
   tokenText.Text=tostring(v.tokens or 0).." salvage | "..tostring(v.bossWins or 0).." bosses defeated";rollBtn.Active=(v.tokens or 0)>=3;rollBtn.BackgroundColor3=rollBtn.Active and green or paper
   for _,weapon in ipairs(Economy.Weapons) do local row=weaponRows[weapon.id];local n=(v.inventory or {})[weapon.id] or 0;row.details.Text=weapon.rarity.." | x"..string.format("%.2f",weapon.power*(1+.12*math.max(0,n-1))).." | Owned: "..n;row.equip.Text=v.equipped==weapon.id and "EQUIPPED" or n>0 and "EQUIP" or "LOCKED";row.equip.Active=n>0 and v.equipped~=weapon.id;row.equip.BackgroundColor3=row.equip.Active and green or paper;if row.craft then row.craft.Active=(v.tokens or 0)>=craftCosts[weapon.id];row.craft.BackgroundColor3=row.craft.Active and blue or paper end end
   for _,pass in ipairs(v.passes or {}) do local b=passRows[pass.key];if b then b.Text=pass.owned and "OWNED" or pass.available and ("R$ "..tostring(pass.price)) or "UNAVAILABLE";b.Active=pass.available and not pass.owned;b.BackgroundColor3=b.Active and gold or paper end end

@@ -47,7 +47,7 @@ local function send(p,v)
  end
  if v.floorStat then v.floorStat.Value=s.level;v.cashStat.Value=math.floor(s.cash) end
  update:FireClient(p,{firing=os.clock()<v.manualUntil,perk=s.perk,warning=v.bossAttack and v.bossAttack.kind,exposed=os.clock()<v.exposed,stunned=os.clock()<v.stunned,
-  cash=s.cash,level=s.level,house=h.name,jobs=s.jobs,cleaned=s.cleaned,left=v.left,total=v.total,done=s.completed==true,rate=Economy.rate(s),auto=v.auto,combo=v.combo,upgrades=v.upgrades,tokens=s.tokens,inventory=s.inventory,equipped=s.equipped,bossHp=v.boss and s.bossHp or nil,bossMax=v.boss and v.bossInfo.hp or nil,bossName=v.boss and v.bossInfo.name or nil,bossWins=s.bossWins,modifier=v.modifier.name,passes=v.passView,origin=v.world.origin,width=v.world.width,depth=v.world.depth,targetPosition=v.targetPosition,nextHouse=Economy.house(s.level+1).name,bonus=math.ceil(h.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1)),target=v.target,studio=v.studio,offline=v.offline,charge=s.charge,bestCombo=s.bestCombo,contract=v.contract,contractPaid=s.contractPaid, milestone=Economy.milestone(s.level),ascending=v.ascending==true,altitude=(s.level-1)*Economy.FloorHeight})
+  pet=s.pet or "bubble",powerLevel=s.levels.power,cash=s.cash,level=s.level,house=h.name,jobs=s.jobs,cleaned=s.cleaned,left=v.left,total=v.total,done=s.completed==true,rate=Economy.rate(s),auto=v.auto,combo=v.combo,upgrades=v.upgrades,tokens=s.tokens,inventory=s.inventory,equipped=s.equipped,bossHp=v.boss and s.bossHp or nil,bossMax=v.boss and v.bossInfo.hp or nil,bossName=v.boss and v.bossInfo.name or nil,bossWins=s.bossWins,modifier=v.modifier.name,passes=v.passView,origin=v.world.origin,width=v.world.width,depth=v.world.depth,targetPosition=v.targetPosition,nextHouse=Economy.house(s.level+1).name,bonus=math.ceil(h.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1)),target=v.target,studio=v.studio,offline=v.offline,charge=s.charge,bestCombo=s.bestCombo,contract=v.contract,contractPaid=s.contractPaid, milestone=Economy.milestone(s.level),ascending=v.ascending==true,altitude=(s.level-1)*Economy.FloorHeight})
 end
 local function refreshPasses(p,v)
  v.owned=v.owned or {};v.passView={}
@@ -106,7 +106,7 @@ local function clean(p,v,d,index,amount,t)
  d.hp=math.max(0,d.hp-amount*power*(d.stubborn and .65 or 1)*(d.armored and .56 or 1)*v.modifier.power);v.state.remaining[index]=d.hp
  if d.hp>0 then World.progress(d);return end
  World.clean(d);v.left-=1;v.combo=t-v.lastClean<3.2 and v.combo+1 or 1;v.lastClean=t
- local gain=math.ceil(v.house.pay*(s.perk==2 and 1.45 or 1)*(d.armored and 1.8 or 1)*v.stats.pay*v.modifier.pay*(1+math.min(1,(v.combo-1)*.04))*(d.rare and 4 or d.stubborn and 1.5 or 1));s.cash+=gain;s.cleaned+=1;s.charge=math.min(100,s.charge+(s.perk==3 and 2 or 1)*(d.rare and 25 or 14));s.bestCombo=math.max(s.bestCombo,v.combo);notify(p,d.rare and "gold" or "coin",gain,d.position)
+ local gain=math.ceil(v.house.pay*(Economy.pet(s) and Economy.pet(s).id=="mint" and 1.25 or 1)*(s.perk==2 and 1.45 or 1)*(d.armored and 1.8 or 1)*v.stats.pay*v.modifier.pay*(1+math.min(1,(v.combo-1)*.04))*(d.rare and 4 or d.stubborn and 1.5 or 1));s.cash+=gain;s.cleaned+=1;s.charge=math.min(100,s.charge+(Economy.pet(s) and Economy.pet(s).id=="spark" and 1.35 or 1)*(s.perk==3 and 2 or 1)*(d.rare and 25 or 14));s.bestCombo=math.max(s.bestCombo,v.combo);notify(p,d.rare and "gold" or "coin",gain,d.position)
  if not s.contractPaid and v.total-v.left>=v.contract.target then s.contractPaid=true;s.cash+=v.contract.reward;notify(p,"contract",v.contract.reward) end
  if v.left==0 then if Economy.milestone(s.level) then startBoss(p,v) else finish(p,v) end end
 end
@@ -191,7 +191,11 @@ action.OnServerEvent:Connect(function(p,kind,key)
  local t=os.clock();if t-v.lastAction<.075 then return end;v.lastAction=t
  if kind=="ready" then send(p,v);return end
  if v.ascending then return end
- if kind=="perk" and not v.state.perk and not v.state.completed then
+ if kind=="pet" and type(key)=="string" then
+  for _,pet in ipairs(Economy.Pets) do
+   if pet.id==key and v.state.bossWins>=pet.wins then v.state.pet=key end
+  end
+ elseif kind=="perk" and not v.state.perk and not v.state.completed then
   local a,b=Economy.offer(v.state.level)
   if key==a or key==b then v.state.perk=key;notify(p,"perk",0) end
  elseif kind=="auto" then v.auto=not v.auto

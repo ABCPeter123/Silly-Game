@@ -91,7 +91,7 @@ local function createBossCombat(notify,finish)
      if s.perk==5 and rng:NextNumber()<.2 then power=power*3 end
      local limit=v.bossInfo.hp/(13+math.min(10,s.level*.15))
      local damage=math.min(limit,power)*dt*(t<v.exposed and 1.8 or 1)
-     s.charge=math.min(100,s.charge+dt*(s.perk==3 and 22 or 11))
+     s.charge=math.min(100,s.charge+dt*(Economy.pet(s) and Economy.pet(s).id=="spark" and 1.35 or 1)*(s.perk==3 and 22 or 11))
      hitBoss(p,v,damage)
     end
  end

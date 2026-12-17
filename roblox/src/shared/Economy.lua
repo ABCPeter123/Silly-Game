@@ -42,7 +42,25 @@ function Economy.modifier(level)
  return modes[(level-2)%#modes+1]
 end
 function Economy.weapon(id) for _,w in ipairs(Economy.Weapons) do if w.id==id then return w end end;return Economy.Weapons[1] end
-function Economy.weaponPower(s) return Economy.weapon(s.equipped).power*(1+.12*math.max(0,(s.inventory[s.equipped] or 1)-1)) end
+Economy.Pets={
+ {id="bubble",name="Bubble Buddy",wins=1,color=0x82f2c2,desc="+15% power"},
+ {id="mint",name="Mint Fox",wins=3,color=0xffc978,desc="+25% mess cash"},
+ {id="spark",name="Spark Bat",wins=5,color=0xc4a2ff,desc="+35% sweep charge"}
+}
+function Economy.pet(s)
+ for _,pet in ipairs(Economy.Pets) do
+  if pet.id==(s.pet or "bubble") and s.bossWins>=pet.wins then return pet end
+ end
+ return nil
+end
+function Economy.evolution(powerLevel)
+ local thresholds={0,3,8,15,25}
+ local names={"Apprentice","Twin Brush","Turbo","Arc Reactor","Starforge"}
+ local tier=1
+ for i,threshold in ipairs(thresholds) do if powerLevel>=threshold then tier=i end end
+ return tier,names[tier],thresholds[tier+1]
+end
+function Economy.weaponPower(s) return (Economy.pet(s) and Economy.pet(s).id=="bubble" and 1.15 or 1)*Economy.weapon(s.equipped).power*(1+.12*math.max(0,(s.inventory[s.equipped] or 1)-1)) end
 function Economy.roll(s,value)
  if s.tokens<3 or type(value)~="number" or value<1 or value>100 then return nil end
  s.tokens-=3;local total=0
@@ -109,6 +127,7 @@ function Economy.normalize(raw,now)
  if type(raw.equipped)=="string" and s.inventory[raw.equipped] then s.equipped=raw.equipped end
  local a,b=Economy.offer(s.level)
  if raw.perk==a or raw.perk==b then s.perk=raw.perk end
+ for _,pet in ipairs(Economy.Pets) do if raw.pet==pet.id and s.bossWins>=pet.wins then s.pet=pet.id end end
  if type(raw.bossHp)=="number" then s.bossHp=num(raw.bossHp,0,0) end
  return s
 end

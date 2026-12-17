@@ -6,6 +6,7 @@ local gold = require(script.Parent.Parent.UI.Components).gold
 -- A trophy companion changes color with the current weapon.
 local function companion(localFX,getView,isFast,isOverview)
  local pet,eyes,rotor,orb,last
+ local species
  local tickTime=0
  RunService.Heartbeat:Connect(function(dt)
   tickTime=tickTime+dt
@@ -16,6 +17,10 @@ local function companion(localFX,getView,isFast,isOverview)
   if not v or v.bossWins<1 or not root or isOverview() then
    if pet then pet:Destroy();pet=nil end
    return
+  end
+  if species~=v.pet then
+   if pet then pet:Destroy();pet=nil end
+   species=v.pet
   end
   local t=os.clock()
   local aim=root.CFrame*CFrame.new(-2.7,1.6+.4*math.sin(t*3),2.6)
@@ -39,11 +44,24 @@ local function companion(localFX,getView,isFast,isOverview)
    end
    rotor=piece(V(0,1.03,0),V(2.3,.12,.36),gold,Enum.Material.Neon)
    piece(V(0,.88,0),V(.18,.44,.18),white)
+   if species=="mint" then
+    for side=-1,1,2 do
+     local ear=piece(V(side*.59,.88,-.15),V(.46,.98,.4),gold)
+     ear.CFrame=ear.CFrame*CFrame.Angles(0,0,-side*.27)
+    end
+   elseif species=="spark" then
+    for side=-1,1,2 do
+     for feather=1,3 do
+      piece(V(side*(.8+feather*.33),.3-feather*.16,.2),V(.75,.22,.85),Color3.fromRGB(178,139,255))
+     end
+    end
+   end
    last=nil
   end
-  if last~=v.equipped then
-   last=v.equipped
-   local c=Economy.weapon(last).color
+  if last~=species then
+   last=species
+   local selected=Economy.pet(v)
+   local c=selected and selected.color or 0x82f2c2
    orb.Color=Color3.fromRGB(bit32.extract(c,16,8),bit32.extract(c,8,8),bit32.extract(c,0,8))
   end
   local delta=(aim.Position-orb.Position).Magnitude
