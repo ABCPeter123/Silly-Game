@@ -231,19 +231,16 @@ local function props(parent,origin,x,z,kind,c,flip,detail)
   local p=part(parent,kind,origin+Vector3.new((x+dx)*SCALE,y*SCALE,(z+dz*flip)*SCALE),Vector3.new(w,h,d)*SCALE,hex or c,nil,mat,solid)
   if detail==false then p.CastShadow=false;p.CanCollide=false;p.CanQuery=false end
   if solid==false and h<.12 then p.CastShadow=false end
+  local minDim=math.min(w,h,d);local maxDim=math.max(w,h,d)
+  if detail~=false and minDim>=.18 and maxDim/minDim<=8 and (mat==Enum.Material.Fabric or kind=="arcade" or kind=="car") then p:SetAttribute("ArtBevel",true) end
+  if detail==false and solid==false and (minDim<.14 or maxDim<.38) then p:SetAttribute("ArchiveDetail",true) end
   return p
  end
  local function ball(dx,y,dz,r,hex) return part(parent,kind,origin+Vector3.new((x+dx)*SCALE,y*SCALE,(z+dz*flip)*SCALE),Vector3.one*r*2*SCALE,hex or c,Enum.PartType.Ball,nil,false) end
  -- Upholstery uses a central seat and rounded end caps. These are shared primitive shapes,
  -- with shadows restricted to the main collision bodies.
  local function cushion(dx,y,dz,ww,hh,dd,col)
-  local mid=b(dx,y,dz,ww*.83,hh,dd,col,false,Enum.Material.Fabric)
-  if detail~=false then
-   for _,a in ipairs({-1,1}) do
-    local endcap=ball(dx+a*ww*.40,y,dz,.2,col);endcap.Size=Vector3.new(ww*.25,hh,dd)*SCALE;endcap.Material=Enum.Material.Fabric
-   end
-  end
-  return mid
+  return b(dx,y,dz,ww,hh,dd,col,false,Enum.Material.Fabric)
  end
  local function cylinder(dx,y,dz,r,h,hex,solid) local p=part(parent,kind,origin+Vector3.new((x+dx)*SCALE,y*SCALE,(z+dz*flip)*SCALE),Vector3.new(h,r*2,r*2)*SCALE,hex or c,Enum.PartType.Cylinder,nil,solid);p.CFrame*=CFrame.Angles(0,0,math.pi/2);return p end
  local function legs(w,d,h) for _,a in ipairs({-1,1}) do for _,f in ipairs({-1,1}) do b(a*(w/2-.15),h/2,f*(d/2-.15),.13,h,.13,0x9b806a,false) end end end
@@ -358,7 +355,7 @@ function World.build(parent,origin,h,remaining,archive)
  end
  -- Archive rooms retain the original deterministic furniture arrangement, without dirt, lights or interactive objects.
  if archive then
-  for _,obj in ipairs(root:GetDescendants()) do if obj:IsA("BasePart") then obj.CastShadow=false;obj.CanCollide=false;obj.CanQuery=false end end
+  for _,obj in ipairs(root:GetDescendants()) do if obj:IsA("BasePart") then obj.CastShadow=false;obj.CanCollide=false;obj.CanQuery=false;if obj:GetAttribute("ArchiveDetail") then obj:Destroy() end end end
   return {root=root,origin=origin,width=W,depth=D}
  end
  -- Premium stylized interior details, no new dynamic lights.
@@ -387,7 +384,7 @@ function World.build(parent,origin,h,remaining,archive)
   if found then
    table.insert(points,{x,z});local left=remaining and remaining[i];if type(left)~="number" or left<0 then left=hp end;left=math.clamp(left,0,hp)
    local position=origin+Vector3.new(x*SCALE,.15,z*SCALE);local model=Instance.new("Model");model.Name="Mess_"..i;model.Parent=root
-   local stain=part(model,"Stain",position,Vector3.new(.10,2.6,2.6),0xa67a53,Enum.PartType.Cylinder,nil,false);stain.CFrame*=CFrame.Angles(0,0,math.pi/2)
+   local stain=part(model,"Stain",position,Vector3.new(.07,2.35,2.35),0x9b765b,Enum.PartType.Cylinder,nil,false);stain.CFrame*=CFrame.Angles(0,0,math.pi/2)
    local mesh=part(model,"Trash",position+Vector3.new(0,.55,0),kind==2 and Vector3.new(.8,1.2,.8) or Vector3.new(1.25,.85,1.1),({0x947657,0x75abe8,0xffe6ba,0x48596a})[kind],(kind==1 or kind==4) and Enum.PartType.Ball or nil,kind==3 and Enum.Material.Fabric or Enum.Material.SmoothPlastic,false)
    if rare then
     local tag=Instance.new("BillboardGui");tag.Name="GoldTag";tag.Size=UDim2.fromOffset(75,22);tag.StudsOffset=Vector3.new(0,1.65,0);tag.MaxDistance=36;tag.AlwaysOnTop=false;tag.Parent=mesh
@@ -415,7 +412,7 @@ function World.build(parent,origin,h,remaining,archive)
  part(root,"LiftHeader",liftPos+Vector3.new(0,6.1,1.6),Vector3.new(8.8,.45,.65),0x334e65,nil,Enum.Material.Metal,false)
  local lamp=part(root,"LiftLight",liftPos+Vector3.new(0,5.7,1.6),Vector3.new(7,.16,.4),0x80f6ce,nil,Enum.Material.Neon,false)
  local sign=part(root,"LiftSign",liftPos+Vector3.new(0,3,1.8),Vector3.new(7,2,.3),0x243b55,nil,nil,false)
- local board=Instance.new("SurfaceGui");board.Face=Enum.NormalId.Front;board.CanvasSize=Vector2.new(420,120);board.Parent=sign
+ local board=Instance.new("SurfaceGui");board.Face=Enum.NormalId.Front;board.LightInfluence=0;board.MaxDistance=95;board.CanvasSize=Vector2.new(420,120);board.Parent=sign
  local text=Instance.new("TextLabel");text.Size=UDim2.fromScale(1,1);text.BackgroundTransparency=1;text.Font=Enum.Font.GothamBold;text.TextScaled=true;text.TextColor3=Color3.new(1,1,1);text.Text="FLOOR "..h.level; text.Parent=board
  local prompt=Instance.new("ProximityPrompt");prompt.ActionText="Ascend";prompt.ObjectText="Elevator";prompt.KeyboardKeyCode=Enum.KeyCode.F;prompt.HoldDuration=0;prompt.MaxActivationDistance=12;prompt.RequiresLineOfSight=false;prompt.Enabled=false;prompt.Parent=lift
  return {root=root,dirt=dirt,spawn=origin+Vector3.new(sx*SCALE,5,sz*SCALE),origin=origin,width=w*SCALE,depth=d*SCALE,lift=lift,prompt=prompt}
@@ -595,7 +592,7 @@ status.Value="Loading your room..."
 -- Art direction: warm directional sunlight, cool fill, restrained highlight bloom.
 Lighting.ClockTime=16.1;Lighting.GeographicLatitude=31;Lighting.Brightness=2.15;Lighting.GlobalShadows=true
 Lighting.Ambient=Color3.fromRGB(94,103,124);Lighting.OutdoorAmbient=Color3.fromRGB(132,148,169)
-Lighting.ColorShift_Top=Color3.fromRGB(255,222,181);Lighting.ColorShift_Bottom=Color3.fromRGB(178,204,235)
+Lighting.ColorShift_Top=Color3.fromRGB(34,22,9);Lighting.ColorShift_Bottom=Color3.fromRGB(7,13,24)
 Lighting.EnvironmentDiffuseScale=.72;Lighting.EnvironmentSpecularScale=.8;Lighting.ShadowSoftness=.35;Lighting.ExposureCompensation=-.12
 for _,obj in ipairs(Lighting:GetChildren()) do if obj:IsA("Atmosphere") or obj:IsA("PostEffect") then obj:Destroy() end end
 local atmosphere=Instance.new("Atmosphere");atmosphere.Name="CityHaze";atmosphere.Density=.24;atmosphere.Offset=.12;atmosphere.Haze=1.25;atmosphere.Glare=.12;atmosphere.Color=Color3.fromRGB(204,222,244);atmosphere.Decay=Color3.fromRGB(239,190,153);atmosphere.Parent=Lighting
@@ -873,9 +870,9 @@ local gui=Instance.new("ScreenGui");gui.Name="CleanHUD";gui.ResetOnSpawn=false;g
 player.CameraMaxZoomDistance=130
 local overview=false;local currentView;local controls;task.spawn(function() local ok,result=pcall(function() return require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls() end);if ok then controls=result;if overview then controls:Disable() end end end);local lowGraphics=false;local graphicsMode="AUTO";local slowFrames=0;local fastFrames=0;local viewAngle=.85;local lastFrame=0;local frames=0;local lastFps=os.clock()
 gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
-local ink=Color3.fromRGB(32,47,64);local paper=Color3.fromRGB(250,252,255);local green=Color3.fromRGB(111,230,171);local gold=Color3.fromRGB(255,215,109);local blue=Color3.fromRGB(164,209,250);local mutedText=Color3.fromRGB(94,114,133)
+local ink=Color3.fromRGB(38,47,58);local paper=Color3.fromRGB(252,249,240);local green=Color3.fromRGB(116,220,175);local gold=Color3.fromRGB(247,204,116);local blue=Color3.fromRGB(173,208,224);local mutedText=Color3.fromRGB(98,111,121)
 local function round(o,r) local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,r or 12);c.Parent=o end
-local function stroke(o) local s=Instance.new("UIStroke");s.Color=Color3.fromRGB(121,150,172);s.Thickness=1.5;s.Transparency=.2;s.Parent=o end
+local function stroke(o) local s=Instance.new("UIStroke");s.ApplyStrokeMode=Enum.ApplyStrokeMode.Border;s.Color=Color3.fromRGB(121,150,172);s.Thickness=1;s.Transparency=.4;s.Parent=o end
 local function panel(parent,pos,size)
  local f=Instance.new("Frame");f.Position=pos;f.Size=size;f.BackgroundColor3=paper;f.BorderSizePixel=0;round(f);stroke(f);f.Parent=parent;return f
 end
@@ -883,7 +880,7 @@ local function label(parent,text,pos,size,fontSize,c)
  local l=Instance.new("TextLabel");l.BackgroundTransparency=1;l.Position=pos;l.Size=size;l.Text=text;l.Font=Enum.Font.GothamMedium;l.TextColor3=c or ink;l.TextScaled=true;l.TextSize=fontSize;l.TextXAlignment=Enum.TextXAlignment.Left;l.TextTruncate=Enum.TextTruncate.None;l.Parent=parent;local lim=Instance.new("UITextSizeConstraint");lim.MinTextSize=8;lim.MaxTextSize=fontSize;lim.Parent=l;return l
 end
 local function button(parent,text,pos,size,c,fn)
- local b=Instance.new("TextButton");b.Position=pos;b.Size=size;b.BackgroundColor3=c or green;b.TextColor3=ink;b.Text=text;b.Font=Enum.Font.GothamBold;b.TextScaled=true;b.TextSize=14;b.AutoButtonColor=true;round(b,9);stroke(b);b.Parent=parent;local limit=Instance.new("UITextSizeConstraint");limit.MinTextSize=9;limit.MaxTextSize=15;limit.Parent=b;local pad=Instance.new("UIPadding");pad.PaddingLeft=UDim.new(0,6);pad.PaddingRight=UDim.new(0,6);pad.Parent=b;if fn then b.Activated:Connect(fn) end;return b
+ local b=Instance.new("TextButton");b.Position=pos;b.Size=size;b.BackgroundColor3=c or green;b.TextColor3=ink;b.Text=text;b.Font=Enum.Font.GothamMedium;b.TextScaled=true;b.TextSize=14;b.TextStrokeTransparency=1;b.AutoButtonColor=true;round(b,9);stroke(b);b.Parent=parent;local limit=Instance.new("UITextSizeConstraint");limit.MinTextSize=9;limit.MaxTextSize=15;limit.Parent=b;local pad=Instance.new("UIPadding");pad.PaddingLeft=UDim.new(0,6);pad.PaddingRight=UDim.new(0,6);pad.Parent=b;if fn then b.Activated:Connect(fn) end;return b
 end
 local function money(n)
  if n>=1e15 then return string.format("%.2e",n) elseif n>=1e9 then return string.format("%.2fB",n/1e9) elseif n>=1e6 then return string.format("%.2fM",n/1e6) end
@@ -913,10 +910,12 @@ local function setOverview(value)
  else if controls then controls:Enable() end;cam.CameraType=Enum.CameraType.Custom;local hum=player.Character and player.Character:FindFirstChildOfClass("Humanoid");if hum then cam.CameraSubject=hum end end
 end
 towerBtn.Activated:Connect(function() setOverview(not overview) end)
+local refreshArt
 local function applyGraphics(low)
  if lowGraphics==low then return end
  lowGraphics=low;Lighting.GlobalShadows=not low
  for _,fx in ipairs(Lighting:GetChildren()) do if fx:IsA("BloomEffect") then fx.Enabled=not low end end
+ if refreshArt then task.defer(refreshArt) end
 end
 qualityBtn.Activated:Connect(function()
  graphicsMode=graphicsMode=="AUTO" and "HIGH" or graphicsMode=="HIGH" and "FAST" or "AUTO"
@@ -925,6 +924,69 @@ qualityBtn.Activated:Connect(function()
 end)
 local localFX=Instance.new("Folder");localFX.Name="LocalCleaningEffects";localFX.Parent=workspace
 local marker=Instance.new("Part");marker.Name="CleaningTarget";marker.Shape=Enum.PartType.Cylinder;marker.Size=Vector3.new(.08,3.3,3.3);marker.Anchored=true;marker.CanCollide=false;marker.CanQuery=false;marker.CanTouch=false;marker.CastShadow=false;marker.Material=Enum.Material.Neon;marker.Color=Color3.fromRGB(107,236,187);marker.Transparency=1;marker.Parent=localFX
+-- One reusable client-side rounded mesh. Collision stays on the authoritative server parts.
+-- If dynamic mesh permissions or memory are unavailable, the regular geometry remains visible.
+local roundedTemplate,roundedSource
+local visualFolder=Instance.new("Folder");visualFolder.Name="LocalRoundedFurniture";visualFolder.Parent=localFX
+local replacements={};local artBusy=false;local artKey="";local artAvailable=true;local pendingArt=false
+local function makeRoundedTemplate()
+ local assets=game:GetService("AssetService")
+ local mesh=assets:CreateEditableMesh();if not mesh then return nil end
+ local n=Vector3.new
+ local faces={{n(1,0,0),n(0,1,0),n(0,0,1)},{n(-1,0,0),n(0,1,0),n(0,0,-1)},{n(0,1,0),n(0,0,1),n(1,0,0)},{n(0,-1,0),n(0,0,1),n(-1,0,0)},{n(0,0,1),n(1,0,0),n(0,1,0)},{n(0,0,-1),n(-1,0,0),n(0,1,0)}}
+ local coords={-.5,-.44,-.38,.38,.44,.5};local core=.38
+ for _,face in ipairs(faces) do
+  local ids,normals,uvs={},{},{}
+  for i,u in ipairs(coords) do for j,v in ipairs(coords) do
+   local raw=face[1]*.5+face[2]*u+face[3]*v
+   local center=n(math.clamp(raw.X,-core,core),math.clamp(raw.Y,-core,core),math.clamp(raw.Z,-core,core))
+   local normal=(raw-center).Unit;local p=center+normal*.12;local k=(i-1)*6+j
+   ids[k]=mesh:AddVertex(p);normals[k]=mesh:AddNormal(normal);uvs[k]=mesh:AddUV(Vector2.new(u+.5,v+.5))
+  end end
+  local function tri(a,b,c)
+   local id=mesh:AddTriangle(ids[a],ids[b],ids[c]);mesh:SetFaceNormals(id,{normals[a],normals[b],normals[c]});mesh:SetFaceUVs(id,{uvs[a],uvs[b],uvs[c]})
+  end
+  for i=1,5 do for j=1,5 do local a=(i-1)*6+j;tri(a,a+6,a+7);tri(a,a+7,a+1) end end
+ end
+ local part=assets:CreateMeshPartAsync(Content.fromObject(mesh),{CollisionFidelity=Enum.CollisionFidelity.Box,RenderFidelity=Enum.RenderFidelity.Automatic})
+ part.Anchored=true;part.CanCollide=false;part.CanQuery=false;part.CanTouch=false;part.CastShadow=false
+ roundedSource=mesh;return part
+end
+local function restoreArt()
+ for source,visual in pairs(replacements) do if source.Parent then source.LocalTransparencyModifier=0 end;visual:Destroy() end
+ table.clear(replacements)
+end
+refreshArt=function()
+ if artBusy then pendingArt=true;return end;artBusy=true;pendingArt=false
+ local ok,err=pcall(function()
+  local view=currentView
+  if lowGraphics or not view or not artAvailable then restoreArt();return end
+  if not roundedTemplate then
+   local success,part=pcall(makeRoundedTemplate)
+   if not success or not part then artAvailable=false;return end
+   roundedTemplate=part
+  end
+  local plots=workspace:FindFirstChild("CleaningPlots");local own=plots and plots:FindFirstChild("Tower_"..player.UserId)
+  local floor=own and own:FindFirstChild("Level_"..view.level)
+  if not floor then restoreArt();return end
+  for source,visual in pairs(replacements) do if not source:IsDescendantOf(floor) then if source.Parent then source.LocalTransparencyModifier=0 end;visual:Destroy();replacements[source]=nil end end
+  local count=0;for _ in pairs(replacements) do count+=1 end
+  for _,source in ipairs(floor:GetDescendants()) do
+   if count>=36 then break end
+   if source:IsA("BasePart") and source:GetAttribute("ArtBevel")==true and not replacements[source] then
+    local visual=roundedTemplate:Clone()
+    visual.Name="Rounded_"..source.Name;visual.Size=source.Size;visual.CFrame=source.CFrame;visual.Color=source.Color;visual.Material=source.Material;visual.CastShadow=source.CastShadow
+    visual.Parent=visualFolder;source.LocalTransparencyModifier=1;replacements[source]=visual;count+=1
+   end
+  end
+ end)
+ if not ok then restoreArt();artAvailable=false;warn("Rounded furniture fallback",err) end
+ artBusy=false;if pendingArt then task.defer(refreshArt) end
+end
+task.spawn(function()
+ while gui.Parent do task.wait(1.5);if currentView then refreshArt() end end
+ restoreArt();visualFolder:Destroy();if roundedTemplate then roundedTemplate:Destroy() end;if roundedSource then roundedSource:Destroy() end
+end)
 local fxCount=0
 local function cleaningFX(position,goldMess,amount)
  if typeof(position)~="Vector3" or fxCount>=8 then return end
@@ -1045,7 +1107,7 @@ update.OnClientEvent:Connect(function(v)
   if v.event=="ascend" then setOverview(false);liftOverlay.Visible=true;liftLabel.Text="FLOOR "..money(v.amount);liftOverlay.BackgroundTransparency=.85;TweenService:Create(liftOverlay,TweenInfo.new(.2),{BackgroundTransparency=.4}):Play();task.delay(1.3,function() TweenService:Create(liftOverlay,TweenInfo.new(.25),{BackgroundTransparency=1}):Play();task.wait(.26);liftOverlay.Visible=false end) end
   play(v.event);toastId+=1;local id=toastId;local messages={equipment=v.name or "NEW EQUIPMENT",bossStart="BOSS CHALLENGE!",bossWarn="DODGE THE ORANGE CIRCLE!",bossHit="KNOCKED BACK!",bossWin="BOSS DEFEATED! +$"..money(v.amount),upgrade="UPGRADE PURCHASED!",complete="FLOOR COMPLETE! +$"..money(v.amount),gold="GOLDEN MESS! +$"..money(v.amount),contract="CONTRACT COMPLETE! +$"..money(v.amount),sweep="POWER SWEEP!",ascend="ASCENDING TO FLOOR "..money(v.amount)};toast.Text=messages[v.event] or ("+$"..money(v.amount));toast.TextColor3=v.event=="gold" and gold or green;toast.TextTransparency=0;task.delay(1.2,function() if toastId==id then toast.Text="" end end);return
  end
- current=v;currentView=v;startup.Visible=false;
+ current=v;currentView=v;startup.Visible=false;if artKey~=tostring(v.level) then artKey=tostring(v.level);task.defer(refreshArt) end;
  bossPanel.Visible=v.bossHp~=nil;bossTitle.Text=v.bossName or "BOSS";if v.bossHp then bossFill.Size=UDim2.fromScale(math.clamp(v.bossHp/v.bossMax,0,1),1) end
  tokenText.Text=tostring(v.tokens or 0).." salvage | "..tostring(v.bossWins or 0).." bosses defeated";rollBtn.Active=(v.tokens or 0)>=3;rollBtn.BackgroundColor3=rollBtn.Active and green or paper
  for _,weapon in ipairs(Economy.Weapons) do local row=weaponRows[weapon.id];local n=(v.inventory or {})[weapon.id] or 0;row.details.Text=weapon.rarity.." | x"..string.format("%.2f",weapon.power*(1+.12*math.max(0,n-1))).." | Owned: "..n;row.equip.Text=v.equipped==weapon.id and "EQUIPPED" or n>0 and "EQUIP" or "LOCKED";row.equip.Active=n>0 and v.equipped~=weapon.id;row.equip.BackgroundColor3=row.equip.Active and green or paper;if row.craft then row.craft.Active=(v.tokens or 0)>=craftCosts[weapon.id];row.craft.BackgroundColor3=row.craft.Active and blue or paper end end
