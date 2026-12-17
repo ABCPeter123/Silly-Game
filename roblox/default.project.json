@@ -1,0 +1,23 @@
+{
+  "name": "CleanTheHouse",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "CleanShared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "CleanServer": {
+        "$path": "src/server"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "CleanClient": {
+          "$path": "src/client"
+        }
+      }
+    }
+  }
+}

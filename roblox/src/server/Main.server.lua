@@ -1,0 +1,119 @@
+local Players=game:GetService("Players")
+local ReplicatedStorage=game:GetService("ReplicatedStorage")
+local Lighting=game:GetService("Lighting")
+local Workspace=game:GetService("Workspace")
+local Economy=require(ReplicatedStorage:WaitForChild("CleanShared"):WaitForChild("Economy"))
+local Data=require(script.Parent:WaitForChild("Data"))
+local World=require(script.Parent:WaitForChild("World"))
+local remotes=Instance.new("Folder");remotes.Name="CleanRemotes";remotes.Parent=ReplicatedStorage
+local action=Instance.new("RemoteEvent");action.Name="Action";action.Parent=remotes
+local update=Instance.new("RemoteEvent");update.Name="Update";update.Parent=remotes
+local plots=Instance.new("Folder");plots.Name="CleaningPlots";plots.Parent=Workspace
+local sessions,slots={},{}
+Lighting.ClockTime=14;Lighting.Brightness=2.5;Lighting.GlobalShadows=true;Lighting.Ambient=Color3.fromRGB(115,125,145);Lighting.OutdoorAmbient=Color3.fromRGB(150,161,179)
+local atmosphere=Instance.new("Atmosphere");atmosphere.Density=.18;atmosphere.Haze=.8;atmosphere.Color=Color3.fromRGB(211,230,255);atmosphere.Parent=Lighting
+local correction=Instance.new("ColorCorrectionEffect");correction.Saturation=.09;correction.Contrast=.04;correction.Parent=Lighting
+local bloom=Instance.new("BloomEffect");bloom.Intensity=.15;bloom.Size=18;bloom.Threshold=1.4;bloom.Parent=Lighting
+local function now() return Data.now() end
+local function allocate()
+ local i=1;while slots[i] do i+=1 end;slots[i]=true;return i
+end
+local function notify(p,kind,amount) update:FireClient(p,{event=kind,amount=amount}) end
+local function send(p,v)
+ if not v.world then return end
+ local s=v.state;local h=v.house;local upgrades={}
+ for _,u in ipairs(Economy.Upgrades) do table.insert(upgrades,{key=u.key,name=u.name,desc=u.desc,level=s.levels[u.key],price=Economy.cost(u,s.levels[u.key])}) end
+ update:FireClient(p,{cash=s.cash,level=s.level,house=h.name,jobs=s.jobs,cleaned=s.cleaned,left=v.left,total=v.total,done=s.completed==true,rate=Economy.rate(s),auto=v.auto,combo=v.combo,upgrades=upgrades,nextHouse=Economy.house(s.level+1).name,bonus=math.ceil(h.bonus*v.stats.pay),target=v.target,studio=v.studio,offline=v.offline})
+end
+local function teleport(p,v)
+ local character=p.Character;if not character or not v.world then return end
+ local hum=character:FindFirstChildOfClass("Humanoid");if hum then hum.WalkSpeed=v.stats.speed end
+ character:PivotTo(CFrame.new(v.world.spawn));local root=character:FindFirstChild("HumanoidRootPart");if root then root.AssemblyLinearVelocity=Vector3.zero end
+end
+local function build(p,v)
+ if v.world then v.world.root:Destroy() end
+ local s=v.state;v.house=Economy.house(s.level);v.stats=Economy.stats(s.levels)
+ local origin=Vector3.new(((v.slot-1)%8)*170,25,math.floor((v.slot-1)/8)*170)
+ v.world=World.build(plots,origin,v.house,s.remaining)
+ v.left=0;v.total=0;v.combo=0;v.lastClean=0;v.target=nil;v.robot=nil
+ s.remaining={}
+ for i,d in ipairs(v.world.dirt) do s.remaining[i]=d.hp;if d.max>0 and d.position~=origin then v.total+=1 end;if d.hp>0 then v.left+=1 end end
+ if v.stats.bot>0 then v.robot=World.robot(v.world.root,v.world.spawn-Vector3.new(0,4.5,0)) end
+ if v.left==0 and not s.completed then s.completed=true;s.jobs+=1;s.cash+=math.ceil(v.house.bonus*v.stats.pay) end
+ teleport(p,v);send(p,v)
+end
+local function nearest(v,pos,range)
+ local best,index;local min=range*range
+ for i,d in ipairs(v.world.dirt) do if d.hp>0 then local delta=d.position-pos;local ds=delta.X*delta.X+delta.Z*delta.Z;if ds<min then min=ds;best=d;index=i end end end
+ return best,index
+end
+local function clean(p,v,d,index,amount,t)
+ if not d or d.hp<=0 or v.state.completed then return end
+ d.hp=math.max(0,d.hp-amount);v.state.remaining[index]=d.hp
+ if d.hp>0 then return end
+ World.clean(d);v.left-=1;v.combo=t-v.lastClean<3.2 and v.combo+1 or 1;v.lastClean=t
+ local s=v.state;local gain=math.ceil(v.house.pay*v.stats.pay*(1+math.min(.5,(v.combo-1)*.025)));s.cash+=gain;s.cleaned+=1;notify(p,"coin",gain)
+ if v.left==0 then Economy.accrue(s,now());s.completed=true;s.jobs+=1;local bonus=math.ceil(v.house.bonus*v.stats.pay);s.cash+=bonus;notify(p,"complete",bonus);task.spawn(function() if sessions[p]==v and not v.closing then Data.save(v,false) end end) end
+end
+local function step(p,v,dt,t)
+ if not v.world or v.closing then return end
+ if v.lost or (not v.studio and v.lease<now()) then p:Kick("Save session expired. Please rejoin.");return end
+ local s=v.state;Economy.accrue(s,now())
+ local char=p.Character;local root=char and char:FindFirstChild("HumanoidRootPart");local hum=char and char:FindFirstChildOfClass("Humanoid")
+ v.target=nil
+ if root and hum and hum.Health>0 then
+  local delta=root.Position-v.world.origin
+  if math.abs(delta.X)>v.world.width/2+2 or math.abs(delta.Z)>v.world.depth/2+2 or delta.Y< -8 or delta.Y>30 then teleport(p,v)
+  elseif not s.completed then
+   local d,i=nearest(v,root.Position,v.stats.range);if d then v.target=d.hp/d.max;if v.auto or t<v.manualUntil then clean(p,v,d,i,v.stats.power*dt,t) end end
+  end
+ end
+ if v.stats.bot>0 and not s.completed then
+  if not v.robot then v.robot=World.robot(v.world.root,v.world.spawn-Vector3.new(0,4.5,0)) end
+  local d,i=nearest(v,v.robot.Position,math.huge);if d then
+   local delta=Vector3.new(d.position.X-v.robot.Position.X,0,d.position.Z-v.robot.Position.Z)
+   if delta.Magnitude>1.5 then local move=math.min(delta.Magnitude,dt*(9+math.min(12,s.levels.bot*.5)));v.robot.Position+=delta.Unit*move else clean(p,v,d,i,v.stats.bot*dt,t) end
+  end
+ end
+ if t-v.lastClean>3.2 then v.combo=0 end
+end
+local function joined(p)
+ local v,err=Data.load(p);if not v then if p.Parent then p:Kick(err) end;return end
+ if not p.Parent then Data.save(v,true);return end
+ v.slot=allocate();v.auto=true;v.manualUntil=0;v.lastAction=0;v.lastSave=now();sessions[p]=v
+ p.CharacterAdded:Connect(function(char) char:WaitForChild("HumanoidRootPart",10);task.defer(function() if sessions[p]==v then teleport(p,v) end end) end)
+ build(p,v)
+ if p.Character then task.defer(function() if sessions[p]==v then teleport(p,v) end end) end
+end
+local function leaving(p)
+ local v=sessions[p];if not v or v.closing then return end;v.closing=true
+ Economy.accrue(v.state,now());local start=os.clock()
+ while v.saving and os.clock()-start<10 do task.wait(.1) end
+ Data.save(v,true);sessions[p]=nil;slots[v.slot]=nil;if v.world then v.world.root:Destroy() end
+end
+action.OnServerEvent:Connect(function(p,kind,key)
+ local v=sessions[p];if not v or v.closing or v.lost or type(kind)~="string" then return end
+ local t=os.clock();if t-v.lastAction<.075 then return end;v.lastAction=t
+ if kind=="ready" then send(p,v);return end
+ if kind=="auto" then v.auto=not v.auto
+ elseif kind=="clean" then v.manualUntil=t+.45
+ elseif kind=="buy" and type(key)=="string" then
+  if Economy.purchase(v.state,key,now()) then v.stats=Economy.stats(v.state.levels);local hum=p.Character and p.Character:FindFirstChildOfClass("Humanoid");if hum then hum.WalkSpeed=v.stats.speed end;notify(p,"upgrade",0) end
+ elseif kind=="next" and v.state.completed then v.state.level+=1;v.state.remaining=nil;v.state.completed=false;build(p,v)
+ elseif kind=="return" then teleport(p,v)
+ else return end
+ send(p,v)
+end)
+Players.PlayerAdded:Connect(joined);Players.PlayerRemoving:Connect(leaving)
+for _,p in ipairs(Players:GetPlayers()) do task.spawn(joined,p) end
+task.spawn(function()
+ local last=os.clock();local elapsed=0
+ while true do task.wait(.12);local t=os.clock();local dt=math.min(.25,t-last);last=t;elapsed+=dt
+  for p,v in pairs(sessions) do if not v.closing then step(p,v,dt,t);if elapsed>=.24 then send(p,v) end;if now()-v.lastSave>=40 and not v.saving then v.lastSave=now();task.spawn(function() if sessions[p]==v and not v.closing then Data.save(v,false) end end) end end end
+  if elapsed>=.24 then elapsed=0 end
+ end
+end)
+game:BindToClose(function()
+ for p in pairs(sessions) do task.spawn(leaving,p) end
+ local start=os.clock();while next(sessions) and os.clock()-start<25 do task.wait(.1) end
+end)
