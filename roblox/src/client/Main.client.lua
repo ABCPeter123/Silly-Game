@@ -1,4 +1,6 @@
 local startRoomCamera=require(script.Parent.Art.RoomCamera)
+local startScenery=require(script.Parent.Art.Scenery)
+local startTargetPresentation=require(script.Parent.Art.TargetPresentation)
 local createWorkshop = require(script.Parent.UI.Workshop)
 local Components = require(script.Parent.UI.Components)
 local startAudio = require(script.Parent.Audio.Score)
@@ -47,31 +49,19 @@ local altitude=label(job,"",UDim2.fromOffset(10,130),UDim2.new(1,-20,0,15),10,mu
 local towerBtn=button(gui,"TOWER VIEW [V]",UDim2.new(1,-12,0,174),UDim2.fromOffset(154,35),blue);towerBtn.AnchorPoint=Vector2.new(1,0)
 local qualityBtn=button(gui,"GRAPHICS: AUTO",UDim2.new(1,-12,0,216),UDim2.fromOffset(154,31),paper);qualityBtn.AnchorPoint=Vector2.new(1,0)
 local perfLabel=label(gui,"",UDim2.new(1,-166,0,251),UDim2.fromOffset(154,20),11,ink);perfLabel.TextXAlignment=Enum.TextXAlignment.Right;perfLabel.TextStrokeColor3=Color3.fromHex("182642");perfLabel.TextStrokeTransparency=.2
-startRoomCamera(function() return overview end)
+local cameraKick=startRoomCamera(function() return overview end)
 local function setOverview(value)
  overview=value;local cam=workspace.CurrentCamera;if not cam then return end
  towerBtn.Text=overview and "PLAY VIEW [V]" or "TOWER VIEW [V]"
  if overview then if controls then controls:Disable() end;cam.CameraType=Enum.CameraType.Scriptable
- else if controls then controls:Enable() end;cam.CameraType=Enum.CameraType.Custom;cam.FieldOfView=55;local hum=player.Character and player.Character:FindFirstChildOfClass("Humanoid");if hum then cam.CameraSubject=hum end end
+ else if controls then controls:Enable() end;cam.CameraType=Enum.CameraType.Custom;cam.FieldOfView=68;local hum=player.Character and player.Character:FindFirstChildOfClass("Humanoid");if hum then cam.CameraSubject=hum end end
 end
 towerBtn.Activated:Connect(function() setOverview(not overview) end)
-local optionalArt={}
-local function trackOptional(obj)
- if obj:IsA("BasePart") and obj:GetAttribute("OptionalArt")==true then optionalArt[obj]=true;obj.LocalTransparencyModifier=lowGraphics and 1 or 0 end
-end
-local function refreshOptional()
- for obj in pairs(optionalArt) do if obj.Parent then obj.LocalTransparencyModifier=lowGraphics and 1 or 0 else optionalArt[obj]=nil end end
-end
-task.defer(function()
- for _,obj in ipairs(workspace:GetDescendants()) do trackOptional(obj) end
- workspace.DescendantAdded:Connect(function(obj) task.defer(function() if obj.Parent then trackOptional(obj) end end) end)
- workspace.DescendantRemoving:Connect(function(obj) optionalArt[obj]=nil end)
-end)
+local lastQualityChange=0
 local function applyGraphics(low)
  if lowGraphics==low then return end
- lowGraphics=low;Lighting.GlobalShadows=not low
+ lowGraphics=low;lastQualityChange=os.clock()
  for _,fx in ipairs(Lighting:GetChildren()) do if fx:IsA("BloomEffect") then fx.Enabled=not low end end
- refreshOptional()
 end
 qualityBtn.Activated:Connect(function()
  graphicsMode=graphicsMode=="AUTO" and "HIGH" or graphicsMode=="HIGH" and "FAST" or "AUTO"
@@ -83,10 +73,11 @@ local marker=Instance.new("Part");marker.Name="CleaningTarget";marker.Shape=Enum
 local function getView() return currentView end
 local function isFast() return lowGraphics end
 local cleaningFX=startEffects(localFX,isFast)
+startScenery(getView,isFast)
+startTargetPresentation(localFX,marker,getView,function() return overview end,isFast)
 RunService.RenderStepped:Connect(function(dt)
- frames+=1;local now=os.clock();if now-lastFps>=1 then local fps=math.floor(frames/(now-lastFps)+.5);perfLabel.Text=fps.." FPS";frames=0;lastFps=now;if graphicsMode=="AUTO" then if fps<43 then slowFrames+=1;fastFrames=0 elseif fps>57 then fastFrames+=1;slowFrames=0 else slowFrames=0;fastFrames=0 end;if slowFrames>=2 then applyGraphics(true);slowFrames=0 elseif fastFrames>=10 and lowGraphics then fastFrames=0 end;qualityBtn.Text=lowGraphics and "AUTO: FAST" or "AUTO: HIGH" end end
+ frames+=1;local now=os.clock();if now-lastFps>=1 then local fps=math.floor(frames/(now-lastFps)+.5);perfLabel.Text=fps.." FPS";frames=0;lastFps=now;if graphicsMode=="AUTO" then if fps<43 then slowFrames+=1;fastFrames=0 elseif fps>57 then fastFrames+=1;slowFrames=0 else slowFrames=0;fastFrames=0 end;if slowFrames>=2 then applyGraphics(true);slowFrames=0 elseif fastFrames>=15 and lowGraphics and now-lastQualityChange>30 then applyGraphics(false);fastFrames=0 end;qualityBtn.Text=lowGraphics and "AUTO: FAST" or "AUTO: HIGH" end end
  local v=currentView;local cam=workspace.CurrentCamera
- if v and v.targetPosition and not overview then marker.CFrame=CFrame.new(v.targetPosition+Vector3.new(0,.06,0))*CFrame.Angles(0,0,math.pi/2);marker.Transparency=.78+.08*math.sin(now*6) else marker.Transparency=1 end
  if overview and cam and v and v.origin then
   if UserInputService:IsKeyDown(Enum.KeyCode.Left) or UserInputService:IsKeyDown(Enum.KeyCode.A) then viewAngle-=dt*.8 end
   if UserInputService:IsKeyDown(Enum.KeyCode.Right) or UserInputService:IsKeyDown(Enum.KeyCode.D) then viewAngle+=dt*.8 end
@@ -178,7 +169,6 @@ local function paintFight(v)
   bossTitle.Text=v.bossName..(v.bossHp<=v.bossMax*.5 and "  /  RAGE" or "")
   bossHelp.Text=hints[v.warning] or (v.stunned and "Recovering..." or v.exposed and "OPEN!  1.8x damage" or "Get close to attack. Dodge to charge Q.")
   bossFill.BackgroundColor3=v.warning and Color3.fromRGB(255,92,48) or v.exposed and green or Color3.fromRGB(234,77,121)
-  bossFill.Size=UDim2.fromScale(math.clamp(v.bossHp/v.bossMax,0,1),1)
  end
 end
 local tip=label(gui,"Walk near a mess to clean it. Q unleashes a charged sweep.",UDim2.new(.5,-185,1,-117),UDim2.fromOffset(370,20),12,ink);tip.TextXAlignment=Enum.TextXAlignment.Center;tip.TextStrokeColor3=Color3.fromHex("182642");tip.TextStrokeTransparency=.1
@@ -186,6 +176,15 @@ local liftOverlay=Instance.new("Frame");liftOverlay.Size=UDim2.fromScale(1,1);li
 local liftLabel=label(liftOverlay,"ASCENDING",UDim2.new(.1,0,.43,0),UDim2.new(.8,0,0,52),32,Color3.new(1,1,1));liftLabel.TextXAlignment=Enum.TextXAlignment.Center;liftLabel.ZIndex=31
 update.OnClientEvent:Connect(function(v)
  if v.event then
+  if v.event=="bossHit" then
+   cameraKick(.85)
+   local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+   if root and typeof(v.position)=="Vector3" and v.position.Magnitude>.5 then
+    local velocity=root.AssemblyLinearVelocity
+    local push=Vector3.new(v.position.X,0,v.position.Z).Unit
+    if velocity:Dot(push)<23 then root.AssemblyLinearVelocity=push*30+Vector3.new(0,math.max(velocity.Y,10),0) end
+   end
+  elseif v.event=="sweep" then cameraKick(.3) end
   if v.event=="equipment" then showReward(v) end
   if v.event=="coin" and v.position then cleaningFX(v.position,false,v.amount);play("coin");return end
   if v.position and (v.event=="coin" or v.event=="gold") then cleaningFX(v.position,v.event=="gold",v.amount) end
@@ -203,10 +202,27 @@ update.OnClientEvent:Connect(function(v)
  refreshWorkshop(v)
  tip.Visible=v.perk~=nil and v.level==1 and v.cleaned<6 and not v.done;cash.Text="$"..money(v.cash);income.Text=string.format("+$%.2f/sec passive",v.rate);count.Text=money(v.cleaned).." messes | Best x"..tostring(v.bestCombo or 0);level.Text="FLOOR "..v.level..(v.milestone and " / MILESTONE" or "");title.Text=v.house;altitude.Text=v.modifier..(v.perk and "  /  "..Economy.perks[v.perk] or "")
  local pct=v.total>0 and (v.total-v.left)/v.total or 1;if pct~=lastPct or lastFloor~=v.level then lastPct=pct;lastFloor=v.level;TweenService:Create(fill,TweenInfo.new(.16),{Size=UDim2.fromScale(pct,1)}):Play() end;progress.Text=string.format("%d%% clean • %d/%d",math.floor(pct*100+.5),v.total-v.left,v.total);bonus.Text=v.bossHp and "Defeat the boss to ascend" or ("Completion: $"..money(v.bonus));local ct=v.contract;contract.Text=ct and (v.contractPaid and "Contract completed" or ("Contract: "..math.min(v.total-v.left,ct.target).."/"..ct.target.."  +$"..money(ct.reward))) or "";sweepBtn.Text=(v.charge or 0)>=100 and "POWER SWEEP [Q]" or ("POWER SWEEP "..math.floor(v.charge or 0).."%");sweepBtn.BackgroundColor3=(v.charge or 0)>=100 and gold or blue;auto.Text=v.auto and "AUTO CLEAN: ON" or "AUTO CLEAN: OFF";auto.BackgroundColor3=v.auto and green or paper
- target.Text=v.target and ('CLEANING '..math.floor((1-v.target)*100)..'%') or '';combo.Text=v.combo>=2 and tostring(v.combo).." CLEAN STREAK!" or "";complete.Visible=v.done and not v.ascending;heading.Text="FLOOR "..v.level.." COMPLETE!";nextText.Text="Next: "..v.nextHouse;rewardText.Text=v.milestone and (v.bossWins==1 and "+4 salvage  /  Bubble Buddy unlocked!" or string.format("+4 salvage  /  Mastery x%.2f",Economy.mastery(v.bossWins))) or ("+1 salvage  /  Boss on floor "..(v.level+5-v.level%5))
+ combo.Text=v.combo>=2 and tostring(v.combo).." CLEAN STREAK!" or "";complete.Visible=v.done and not v.ascending;heading.Text="FLOOR "..v.level.." COMPLETE!";nextText.Text="Next: "..v.nextHouse;rewardText.Text=v.milestone and (v.bossWins==1 and "+4 salvage  /  Bubble Buddy unlocked!" or string.format("+4 salvage  /  Mastery x%.2f",Economy.mastery(v.bossWins))) or ("+1 salvage  /  Boss on floor "..(v.level+5-v.level%5))
  for _,u in ipairs(v.upgrades) do local r=rows[u.key] or rowFor(u);r.level.Text="LEVEL "..u.level;r.buy.Text="$"..money(u.price);r.buy.BackgroundColor3=v.cash>=u.price and green or Color3.fromRGB(200,209,218);r.buy.Active=v.cash>=u.price end
  if not offlineShown and v.offline>=1 then offlineShown=true;earned.Text="+$"..money(v.offline);welcome.Visible=true end
  if v.studio then brand.Text="TYCOON | STUDIO TEST" end
+end)
+local shownTarget,shownIndex,shownLevel,shownBoss
+RunService.RenderStepped:Connect(function(dt)
+ local v=currentView
+ if not v then return end
+ local blend=1-math.exp(-math.min(dt,.1)*16)
+ if v.target then
+  if not shownTarget or shownIndex~=v.targetIndex or shownLevel~=v.level then shownTarget=v.target end
+  shownTarget+=(v.target-shownTarget)*blend
+  shownIndex=v.targetIndex;shownLevel=v.level
+  target.Text="CLEANING "..math.clamp(math.floor((1-shownTarget)*100+.5),0,100).."%"
+ else shownTarget=nil;target.Text="" end
+ if v.bossHp and v.bossMax then
+  local ratio=math.clamp(v.bossHp/v.bossMax,0,1)
+  shownBoss=shownBoss and shownBoss+(ratio-shownBoss)*blend or ratio
+  bossFill.Size=UDim2.fromScale(shownBoss,1)
+ else shownBoss=nil end
 end)
 UserInputService.InputBegan:Connect(function(input,processed)
  if processed then return end

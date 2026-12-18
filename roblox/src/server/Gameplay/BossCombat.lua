@@ -71,7 +71,7 @@ local function createBossCombat(notify,finish)
    if push.Magnitude<.1 then push=Vector3.new(1,0,0) end
    root.AssemblyLinearVelocity=push.Unit*38+Vector3.new(0,12,0)
    v.stunned=t+1.05
-   notify(p,"bossHit",0)
+   notify(p,"bossHit",0,push.Unit)
   else
    v.state.charge=math.min(100,v.state.charge+40)
    v.exposed=t+1.8

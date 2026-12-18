@@ -14,6 +14,7 @@ function World.build(parent,origin,h,remaining,archive)
  local rng=Random.new(h.seed);local w,d=h.width,h.depth;local obs={};local dirt={}
  local W,D=w*SCALE,d*SCALE
  require(script.Architecture)(root,origin,h,archive)
+ require(script.Exterior).trim(root,origin,W,D)
  if not archive then require(script.WindowDetails)(root,origin,h) end
  local mx=h.tier%2==1 and -1 or 1;local mz=math.floor(h.tier/2)%2==1 and -1 or 1
  local function add(kind,x,z)
@@ -65,7 +66,7 @@ function World.build(parent,origin,h,remaining,archive)
  return {root=root,dirt=dirt,spawn=origin+Vector3.new(sx*SCALE,5,sz*SCALE),origin=origin,width=w*SCALE,depth=d*SCALE,lift=lift,prompt=prompt}
 end
 function World.progress(d)
- if d.model and d.mesh then local ratio=math.clamp(d.hp/d.max,0,1);if math.abs(ratio-(d.lastVisual or 1))>=.12 then d.lastVisual=ratio;d.mesh.Size=d.baseSize*(.35+.65*ratio) end end
+ if d.model and d.mesh then local ratio=math.clamp(d.hp/d.max,0,1);if math.abs(ratio-(d.lastVisual or 1))>=.06 then d.lastVisual=ratio;d.mesh.Size=d.baseSize*(.35+.65*ratio) end end
 end
 function World.clean(d)
  if not d.model then return end

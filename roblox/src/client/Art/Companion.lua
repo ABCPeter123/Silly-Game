@@ -27,7 +27,8 @@ local function companion(localFX,getView,isFast,isOverview)
   if not pet then
    pet=Instance.new("Model");pet.Name="Bubble Buddy";pet.Parent=localFX
    local function piece(offset,size,color,material)
-    local p=Instance.new("Part");p.Shape=Enum.PartType.Ball;p.Size=size;p.Color=color
+    local p=Instance.new("Part");p.Size=size;p.Color=color
+    local mesh=Instance.new("SpecialMesh");mesh.MeshType=Enum.MeshType.Sphere;mesh.Scale=Vector3.one;mesh.Parent=p
     p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.CastShadow=false
     p.Material=material or Enum.Material.SmoothPlastic;p.CFrame=aim*CFrame.new(offset);p.Parent=pet
     return p

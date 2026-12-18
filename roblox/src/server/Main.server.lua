@@ -3,6 +3,7 @@ local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local Workspace=game:GetService("Workspace")
 local TweenService=game:GetService("TweenService")
 local MarketplaceService=game:GetService("MarketplaceService")
+local Targeting=require(ReplicatedStorage:WaitForChild("CleanShared"):WaitForChild("Targeting"))
 local ServerStorage=game:GetService("ServerStorage")
 local lobby=Workspace:FindFirstChild("LoadingLobby")
 if not lobby then
@@ -47,7 +48,7 @@ local function send(p,v)
  end
  if v.floorStat then v.floorStat.Value=s.level;v.cashStat.Value=math.floor(s.cash) end
  update:FireClient(p,{firing=os.clock()<v.manualUntil,perk=s.perk,warning=v.bossAttack and v.bossAttack.kind,exposed=os.clock()<v.exposed,stunned=os.clock()<v.stunned,
-  pet=s.pet or "bubble",powerLevel=s.levels.power,cash=s.cash,level=s.level,house=h.name,jobs=s.jobs,cleaned=s.cleaned,left=v.left,total=v.total,done=s.completed==true,rate=Economy.rate(s),auto=v.auto,combo=v.combo,upgrades=v.upgrades,tokens=s.tokens,inventory=s.inventory,equipped=s.equipped,bossHp=v.boss and s.bossHp or nil,bossMax=v.boss and v.bossInfo.hp or nil,bossName=v.boss and v.bossInfo.name or nil,bossWins=s.bossWins,modifier=v.modifier.name,passes=v.passView,origin=v.world.origin,width=v.world.width,depth=v.world.depth,targetPosition=v.targetPosition,nextHouse=Economy.house(s.level+1).name,bonus=math.ceil(h.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1)),target=v.target,studio=v.studio,offline=v.offline,charge=s.charge,bestCombo=s.bestCombo,contract=v.contract,contractPaid=s.contractPaid, milestone=Economy.milestone(s.level),ascending=v.ascending==true,altitude=(s.level-1)*Economy.FloorHeight})
+  pet=s.pet or "bubble",powerLevel=s.levels.power,cash=s.cash,level=s.level,house=h.name,jobs=s.jobs,cleaned=s.cleaned,left=v.left,total=v.total,done=s.completed==true,rate=Economy.rate(s),auto=v.auto,combo=v.combo,upgrades=v.upgrades,tokens=s.tokens,inventory=s.inventory,equipped=s.equipped,bossHp=v.boss and s.bossHp or nil,bossMax=v.boss and v.bossInfo.hp or nil,bossName=v.boss and v.bossInfo.name or nil,bossWins=s.bossWins,modifier=v.modifier.name,passes=v.passView,origin=v.world.origin,width=v.world.width,depth=v.world.depth,targetPosition=v.targetPosition,targetIndex=v.targetIndex,nextHouse=Economy.house(s.level+1).name,bonus=math.ceil(h.bonus*v.stats.pay*(Economy.milestone(s.level) and 2 or 1)),target=v.target,studio=v.studio,offline=v.offline,charge=s.charge,bestCombo=s.bestCombo,contract=v.contract,contractPaid=s.contractPaid, milestone=Economy.milestone(s.level),ascending=v.ascending==true,altitude=(s.level-1)*Economy.FloorHeight})
 end
 local function refreshPasses(p,v)
  v.owned=v.owned or {};v.passView={}
@@ -75,7 +76,7 @@ local function build(p,v,ride)
  v.world=World.build(v.tower,origin,v.house,s.remaining)
  Tower.build(v.tower,base,s.level)
  if previous then previous.root:Destroy() end
- v.turn=0;v.bossAttack=nil;v.stunned=0;v.exposed=0;v.left=0;v.total=0;v.combo=0;v.lastClean=0;v.target=nil;v.robot=nil;v.marked=nil;v.boss=nil;v.bossInfo=nil
+ v.lockedIndex=nil;v.turn=0;v.bossAttack=nil;v.stunned=0;v.exposed=0;v.left=0;v.total=0;v.combo=0;v.lastClean=0;v.target=nil;v.robot=nil;v.marked=nil;v.boss=nil;v.bossInfo=nil
  s.remaining={}
  for i,d in ipairs(v.world.dirt) do s.remaining[i]=d.hp;if d.max>0 and d.position~=origin then v.total+=1 end;if d.hp>0 then v.left+=1 end end
  if v.stats.bot>0 then v.robot=World.robot(v.world.root,v.world.spawn-Vector3.new(0,4.5,0)) end
@@ -85,10 +86,8 @@ local function build(p,v,ride)
  v.world.prompt.Enabled=s.completed==true;v.world.prompt.Triggered:Connect(function(who) if who==p then ascend(p,v) end end)
  if not ride then teleport(p,v) end;send(p,v)
 end
-local function nearest(v,pos,range)
- local best,index;local min=range*range
- for i,d in ipairs(v.world.dirt) do if d.hp>0 then local delta=d.position-pos;local ds=delta.X*delta.X+delta.Z*delta.Z;if ds<min then min=ds;best=d;index=i end end end
- return best,index
+local function nearest(v,pos,range,preferred)
+ return Targeting.choose(v.world.dirt,pos,range,preferred)
 end
 finish=function(p,v)
  local s=v.state;if s.completed then return end
@@ -117,13 +116,15 @@ local function step(p,v,dt,t)
  local char=p.Character;local root=char and char:FindFirstChild("HumanoidRootPart");local hum=char and char:FindFirstChildOfClass("Humanoid")
  v.target=nil
  v.targetPosition=nil
+ v.targetIndex=nil
  if root and hum and hum.Health>0 then
   local delta=root.Position-v.world.origin
   if math.abs(delta.X)>v.world.width/2+2 or math.abs(delta.Z)>v.world.depth/2+2 or delta.Y< -8 or delta.Y>30 then teleport(p,v)
   elseif v.boss then
    stepBoss(p,v,root,dt,t)
   elseif not s.completed then
-   local d,i=nearest(v,root.Position,v.stats.range+(s.perk==4 and 4 or 0));if d then v.target=d.hp/d.max;v.targetPosition=d.position;if v.auto or t<v.manualUntil then clean(p,v,d,i,v.stats.power*Economy.weaponPower(s)*dt,t) end end
+   local d,i=nearest(v,root.Position,v.stats.range+(s.perk==4 and 4 or 0),v.lockedIndex);v.lockedIndex=i
+   if d then v.target=d.hp/d.max;v.targetPosition=d.position;v.targetIndex=i;if v.auto or t<v.manualUntil then clean(p,v,d,i,v.stats.power*Economy.weaponPower(s)*dt,t);if d.hp<=0 then v.target=nil;v.targetPosition=nil;v.targetIndex=nil;v.lockedIndex=nil end end end
   end
  end
  if v.stats.bot>0 and not s.completed then
@@ -229,9 +230,9 @@ Players.PlayerAdded:Connect(joined);Players.PlayerRemoving:Connect(leaving)
 for _,p in ipairs(Players:GetPlayers()) do task.spawn(joined,p) end
 task.spawn(function()
  local last=os.clock();local elapsed=0
- while true do task.wait(.12);local t=os.clock();local dt=math.min(.25,t-last);last=t;elapsed+=dt
-  for p,v in pairs(sessions) do if not v.closing and not v.failed then local ok,err=pcall(step,p,v,dt,t);if not ok then status.Value='Gameplay error: '..tostring(err);warn(status.Value);v.failed=true end;if elapsed>=.32 and not v.closing then send(p,v) end;if now()-v.lastSave>=40 and not v.saving and not v.ascending then v.lastSave=now();task.spawn(function() if sessions[p]==v and not v.closing then Data.save(v,false) end end) end end end
-  if elapsed>=.32 then elapsed=0 end
+ while true do task.wait(.05);local t=os.clock();local dt=math.min(.2,t-last);last=t;elapsed+=dt
+  for p,v in pairs(sessions) do if not v.closing and not v.failed then local ok,err=pcall(step,p,v,dt,t);if not ok then status.Value='Gameplay error: '..tostring(err);warn(status.Value);v.failed=true end;if elapsed>=.2 and not v.closing then send(p,v) end;if now()-v.lastSave>=40 and not v.saving and not v.ascending then v.lastSave=now();task.spawn(function() if sessions[p]==v and not v.closing then Data.save(v,false) end end) end end end
+  if elapsed>=.2 then elapsed=elapsed%.2 end
  end
 end)
 game:BindToClose(function()
